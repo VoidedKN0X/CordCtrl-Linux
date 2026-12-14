@@ -86,7 +86,10 @@ impl Window {
         self.0.nav.pop();
     }
     pub fn toast(&self, t: &str) {
-        let toast = adw::Toast::new(&gtk::glib::markup_escape_text(t));
+        // A long text wraps (a toast wider than the phone would stick out of the window).
+        let toast = adw::Toast::new("");
+        let label = gtk::Label::builder().label(t).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).max_width_chars(34).justify(gtk::Justification::Center).build();
+        toast.set_custom_title(Some(&label));
         toast.set_timeout(4);
         self.0.toasts.add_toast(toast);
     }
