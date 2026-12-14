@@ -130,6 +130,22 @@ fn activate(app: &adw::Application, show: bool) {
     if show {
         win.present();
     }
+    // For checking on a device: CORDCTRL_TEST_CLOSE=<s> closes the window (background mode),
+    // CORDCTRL_TEST_QUIT=<s> takes its notifications away and quits.
+    if let Some(s) = test_env("CORDCTRL_TEST_CLOSE").and_then(|v| v.parse::<u32>().ok()) {
+        gtk::glib::timeout_add_seconds_local_once(s, || {
+            if let Some(w) = ui::window::Window::current() {
+                w.widget().close();
+            }
+        });
+    }
+    if let Some(s) = test_env("CORDCTRL_TEST_QUIT").and_then(|v| v.parse::<u32>().ok()) {
+        let a = app.clone();
+        gtk::glib::timeout_add_seconds_local_once(s, move || {
+            data::notify::withdraw_all();
+            a.quit();
+        });
+    }
     let a = app.clone();
     gtk::glib::timeout_add_seconds_local(30, move || {
         let visible = ui::window::Window::current().is_some_and(|w| w.widget().is_visible());

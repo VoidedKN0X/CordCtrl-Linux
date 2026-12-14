@@ -98,6 +98,17 @@ fn fill(win: &Window, body: &gtk::Box) {
     }));
     body.append(&g.root);
 
+    let g = Group::new(Some(t("Links"))).with_footer(t("discord:// links from other apps open here. Web links to discord.com open in your browser, which can hand them on."));
+    let is_default = gtk::gio::AppInfo::default_for_uri_scheme("discord").is_some_and(|a| a.id().is_some_and(|i| i.starts_with(crate::APP_ID)));
+    let w = win.clone();
+    g.add(&widgets::button_row(t("Use as default for Discord links"), Some(if is_default { t("CordCtrl opens them") } else { t("Another app or none opens them") }), Some("insert-link-symbolic"), move || {
+        use gtk::gio::prelude::*;
+        let id = format!("{}.desktop", crate::APP_ID);
+        let ok = gtk::gio::AppInfo::all().into_iter().find(|a| a.id().as_deref() == Some(id.as_str())).is_some_and(|a| a.set_as_default_for_type("x-scheme-handler/discord").is_ok());
+        w.toast(if ok { t("CordCtrl now opens Discord links") } else { t("Couldn't change the default app (is CordCtrl installed?)") });
+    }));
+    body.append(&g.root);
+
     let g = Group::new(Some(t("Security")));
     let on = lock::enabled();
     let w = win.clone();

@@ -333,6 +333,9 @@ impl Client {
             return;
         }
         let kind = self.0.store.borrow().should_notify(m);
+        if crate::test_mode() {
+            eprintln!("cordctrl: message in {} notifies: {kind:?}", m.channel_id);
+        }
         if kind != Notify::No {
             let st = self.0.store.borrow();
             notify::message(&st, m, &kind, &self.0.rest.ep);

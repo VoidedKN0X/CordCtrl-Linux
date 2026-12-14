@@ -1,5 +1,5 @@
 #!/bin/sh
-# Cross-build TubeCtrl for the phone (aarch64 Alpine/postmarketOS, musl).
+# Cross-build CordCtrl for the phone (aarch64 Alpine/postmarketOS, musl).
 #   scripts/build-phone.sh [cargo args...]   e.g. --release
 set -eu
 cd "$(dirname "$0")/.."

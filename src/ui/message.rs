@@ -86,7 +86,7 @@ fn system(m: &Message, guild: Option<Id>) -> Option<gtk::Widget> {
         6 => ("cordctrl-pin-symbolic", f("{a0} pinned a message to this channel.", &[("a0", &who)])),
         7 => ("go-next-symbolic", f("{a0} joined the server.", &[("a0", &who)])),
         8..=11 => ("starred-symbolic", f("{a0} boosted the server!", &[("a0", &who)])),
-        12 => ("emblem-default-symbolic", f("{a0} added {a1} to this channel.", &[("a0", &who), ("a1", &m.content)])),
+        12 => ("insert-link-symbolic", f("{a0} added {a1} to this channel.", &[("a0", &who), ("a1", &m.content)])),
         18 => ("cordctrl-thread-symbolic", f("{a0} started a thread: {a1}", &[("a0", &who), ("a1", &m.content)])),
         24 => ("dialog-warning-symbolic", t("AutoMod blocked a message.").to_string()),
         46 => ("view-list-symbolic", t("A poll has ended.").to_string()),

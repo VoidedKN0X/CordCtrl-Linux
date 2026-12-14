@@ -1,0 +1,34 @@
+[Desktop Entry]
+Type=Application
+Name=CordCtrl
+GenericName=Discord client
+GenericName[nl]=Discord-app
+GenericName[fr]=Client Discord
+GenericName[de]=Discord-Client
+Comment=Discord, native on your phone
+Comment[nl]=Discord, native op je telefoon
+Comment[fr]=Discord, natif sur votre téléphone
+Comment[de]=Discord, nativ auf deinem Telefon
+Exec=cordctrl %u
+Icon=com.vknxworks.CordCtrl
+Terminal=false
+Categories=Network;InstantMessaging;Chat;GTK;
+Keywords=Discord;chat;messages;servers;DM;
+MimeType=x-scheme-handler/discord;
+StartupNotify=true
+X-Purism-FormFactor=Workstation;Mobile;
+Actions=dms;mentions;
+
+[Desktop Action dms]
+Name=Messages
+Name[nl]=Berichten
+Name[fr]=Messages
+Name[de]=Nachrichten
+Exec=cordctrl --page=dms
+
+[Desktop Action mentions]
+Name=Mentions
+Name[nl]=Vermeldingen
+Name[fr]=Mentions
+Name[de]=Erwähnungen
+Exec=cordctrl --page=mentions

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Translations for TubeCtrl (no Android original: every text is translated here).
+"""Translations for CordCtrl (no Android original: every text is translated here).
 
   python3 -I scripts/i18n.py            build data/i18n/{nl,fr,de}.json from data/i18n/manual-*.json
                                         with the texts the code uses (t(), f(), p()), and list
@@ -20,7 +20,10 @@ def used():
         for f in sorted(files):
             if not f.endswith('.rs'):
                 continue
+            if os.sep + 'discord' in d:
+                continue
             s = open(os.path.join(d, f), encoding='utf-8').read()
+            s = s.split('#[cfg(test)]')[0]
             for m in re.finditer(r'(?<![A-Za-z0-9_.])(?:crate::i18n::)?[tf]\(\s*' + LIT, s):
                 out.append(unesc(m.group(1)))
             for m in re.finditer(r'(?<![A-Za-z0-9_.])(?:crate::i18n::)?p\(\s*' + LIT + r'\s*,\s*' + LIT, s):
