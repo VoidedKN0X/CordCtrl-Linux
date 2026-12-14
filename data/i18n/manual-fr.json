@@ -389,5 +389,7 @@
 "{n} votes": "{n} votes",
 "{n} votes · Poll closed": "{n} votes · Sondage clos",
 "{n} year ago": "il y a {n} an",
-"{n} years ago": "il y a {n} ans"
+"{n} years ago": "il y a {n} ans",
+"Run in the background": "Exécuter en arrière-plan",
+"Starts at login and stays connected for notifications. Off: no notifications while CordCtrl is closed": "Démarre à l'ouverture de session et reste connecté pour les notifications. Désactivé : aucune notification quand CordCtrl est fermé"
 }

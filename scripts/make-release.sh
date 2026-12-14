@@ -8,7 +8,7 @@ sh scripts/build-phone.sh --release --bin cordctrl >&2
 R=target/release-pkg/CordCtrl-Linux-$V-aarch64-alpine
 rm -rf "$R"; mkdir -p "$R"
 cp target/aarch64-unknown-linux-musl/release/cordctrl "$R/"
-cp data/com.vknxworks.CordCtrl.desktop data/icons/com.vknxworks.CordCtrl.png LICENSE README.md "$R/"
+cp data/com.vknxworks.CordCtrl.desktop data/icons/com.vknxworks.CordCtrl.png LICENSE "$R/"
 cat > "$R/install.sh" <<'INST'
 #!/bin/sh
 # Installs CordCtrl for the current user (no root). Run on the phone:  sh install.sh

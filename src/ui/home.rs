@@ -185,7 +185,11 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     let bar = tab_bar(&stack, &tabs);
     let overlay = gtk::Overlay::new();
     overlay.set_child(Some(&stack));
-    overlay.add_overlay(&bar);
+    // The page scrolls on under the bar, blurred (blurbar.rs, like Android's blur behind CtrlBottomBar).
+    let bar_blur = crate::ui::blurbar::BlurBar::new(&bar, &stack, 999.0, false);
+    bar_blur.set_halign(gtk::Align::Center);
+    bar_blur.set_valign(gtk::Align::End);
+    overlay.add_overlay(&bar_blur);
     // Tablets and foldables: the tabs move to the header, the floating bar goes.
     let wide = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 700.0, adw::LengthUnit::Sp));
     wide.add_setter(&bar, "visible", Some(&false.to_value()));

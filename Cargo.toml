@@ -14,6 +14,8 @@ name = "cordctrl"
 path = "src/main.rs"
 
 [features]
+# Test and debug hooks (screens, mocks, measuring): never in release builds.
+testhooks = []
 # Discord's own sign-in page in a browser view needs the system WebKitGTK (webkit2gtk-6.0 on the
 # phone). Builds without it (cargo test on a PC without WebKit: --no-default-features) keep QR sign-in.
 default = ["webview"]

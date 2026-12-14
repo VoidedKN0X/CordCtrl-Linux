@@ -179,7 +179,7 @@ pub fn browser(win: &Window) {
     view.connect_decide_policy(move |_, decision, kind| {
         if kind == webkit6::PolicyDecisionType::NewWindowAction {
             if let Some(nav) = decision.downcast_ref::<webkit6::NavigationPolicyDecision>() {
-                if let Some(uri) = nav.navigation_action().and_then(|mut a| a.request()).and_then(|r| r.uri()) {
+                if let Some(uri) = nav.navigation_action().and_then(|a| a.request()).and_then(|r| r.uri()) {
                     widgets::open_url(&w, &uri);
                 }
             }

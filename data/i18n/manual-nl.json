@@ -389,5 +389,7 @@
 "{n} votes": "{n} stemmen",
 "{n} votes · Poll closed": "{n} stemmen · Peiling gesloten",
 "{n} year ago": "{n} jaar geleden",
-"{n} years ago": "{n} jaar geleden"
+"{n} years ago": "{n} jaar geleden",
+"Run in the background": "Op de achtergrond uitvoeren",
+"Starts at login and stays connected for notifications. Off: no notifications while CordCtrl is closed": "Start bij het aanmelden en blijft verbonden voor meldingen. Uit: geen meldingen terwijl CordCtrl gesloten is"
 }

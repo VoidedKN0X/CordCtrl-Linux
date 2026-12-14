@@ -6,6 +6,19 @@
 //!   cordctrl --page=<target>    open a screen (dms, mentions, you, settings, channel/<id>…)
 //!   cordctrl discord://…        a Discord link (also https://discord.com/channels/…)
 
+/// A test or debug hook from the environment (`<APP>_TAB`, …): only in builds with the
+/// `testhooks` feature; release builds don't read (or contain) them.
+#[macro_export]
+macro_rules! hook {
+    ($name:literal) => {{
+        #[cfg(feature = "testhooks")]
+        let v = std::env::var($name);
+        #[cfg(not(feature = "testhooks"))]
+        let v: Result<String, std::env::VarError> = Err(std::env::VarError::NotPresent);
+        v
+    }};
+}
+
 mod client;
 mod data;
 mod i18n;
@@ -27,8 +40,11 @@ pub const RES: &str = "/com/vknxworks/CordCtrl";
 /// CORDCTRL_TEST=1: a separate instance for testing, with its own app ID, keyring items and
 /// folders (cordctrl-test). It never touches the CordCtrl you use or your Discord sign-in.
 pub fn test_mode() -> bool {
+    if !cfg!(feature = "testhooks") {
+        return false;
+    }
     static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *T.get_or_init(|| std::env::var_os("CORDCTRL_TEST").is_some())
+    *T.get_or_init(|| crate::hook!("CORDCTRL_TEST").ok().map(std::ffi::OsString::from).is_some())
 }
 
 /// The application ID (also the keyring items' "application" attribute).
@@ -36,12 +52,22 @@ pub fn app_id() -> &'static str {
     if test_mode() { "com.vknxworks.CordCtrl.Test" } else { APP_ID }
 }
 
-/// A test setting from the environment (only read by test instances).
+/// A test setting from the environment (only read by test instances, only in builds with the
+/// `testhooks` feature).
+#[inline(always)]
 pub fn test_env(name: &str) -> Option<String> {
-    if !test_mode() {
+    if !cfg!(feature = "testhooks") || !test_mode() {
         return None;
     }
     std::env::var(name).ok().filter(|v| !v.is_empty())
+}
+
+/// This program's path for desktop entries (autostart): never the " (deleted)" that
+/// /proc/self/exe shows while an update replaces the running file.
+pub fn exe_path() -> String {
+    let p = std::env::current_exe().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
+    let p = p.strip_suffix(" (deleted)").unwrap_or(&p).to_string();
+    if p.is_empty() { "cordctrl".to_string() } else { p }
 }
 
 fn main() -> gtk::glib::ExitCode {

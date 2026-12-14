@@ -68,7 +68,7 @@ fn fill(win: &Window, body: &gtk::Box) {
     g.add(&widgets::switch_row(t("Show message text"), Some(t("Hidden while CordCtrl is locked")), Some("view-conceal-symbolic"), s.notification_text, |on| {
         prefs::update(|p| p.notification_text = on);
     }));
-    g.add(&widgets::switch_row(t("Keep running in the background"), Some(t("Starts at login, stays connected for notifications")), Some("system-run-symbolic"), s.background, |on| {
+    g.add(&widgets::switch_row(t("Run in the background"), Some(t("Starts at login and stays connected for notifications. Off: no notifications while CordCtrl is closed")), Some("system-run-symbolic"), s.background, |on| {
         prefs::update(|p| p.background = on);
         crate::data::notify::sync_autostart();
     }));

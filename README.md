@@ -56,7 +56,7 @@ app itself, no Electron: the web view is only used for Discord's own sign-in pag
   "Mark as read" on it, taken away when you read the channel here or elsewhere; incoming DM calls
   are announced. Change those Discord settings from the server, channel and DM screens.
 - **Background mode**: CordCtrl keeps its Gateway connection open with the window closed and starts
-  at login (an XDG autostart entry, only while "Keep running in the background" is on). Its only
+  at login (an XDG autostart entry, only while "Run in the background" is on). Its only
   regular wake-up is Discord's heartbeat (about every 41 s).
 - Series features: app lock (PIN with PBKDF2 and a keyring pepper, fingerprint through fprintd,
   lock timeout), theme System/Light/Dark/Black, Colour from wallpaper, Reduce transparency, compact
@@ -88,25 +88,6 @@ cd CordCtrl-Linux-1.0.0-aarch64-alpine
 sh install.sh            # sh install.sh --uninstall to remove
 ```
 
-## Build
-
-On a PC (never on the phone): `scripts/make-sysroot.sh` once (the phone's libraries, Alpine
-aarch64, in `~/.cache/chatctrl-linux/sysroot-aarch64`), then `scripts/make-release.sh` for the
-tarball, or `PHONE=user@phone scripts/install-phone.sh`. `cargo test --no-default-features` runs
-the unit tests (markdown, rate limiter, permissions, settings protobuf, state and notification
-rules, zlib stream…) and the protocol tests against a local mock of Discord (`tests/mock`, made-up
-data only; `cargo run --example cordmock` runs it on its own).
-
-Test hooks (only with `CORDCTRL_TEST=1`, which uses its own app ID, folders and keyring items):
-`CORDCTRL_MOCK=http://127.0.0.1:<port>` (the mock), `CORDCTRL_TEST_TOKEN`, `CORDCTRL_TEST_KEYS_DIR`,
-`CORDCTRL_TAB=servers|dms|mentions`, `CORDCTRL_PAGE=<target>` (`guild/<id>`, `channel/<id>[/<msg>]`,
-`members/…`, `pins/…`, `search/…`, `profile/<user>[/<guild>]`, `notify/<guild>`, `threads/…`,
-`forum`/`new-post/…`, `you`, `status`, `settings`, `signin-web`, `signin-qr`…),
-`CORDCTRL_THEME`, `CORDCTRL_CHAT_TEST=send:<text>|reply:<text>|type:<text>|actions|viewer|react`,
-`CORDCTRL_CHAT_SCROLL`, `CORDCTRL_TEST_CLOSE`, `CORDCTRL_TEST_QUIT`, `CORDCTRL_SIGNIN_UA`.
-
-Emoji names come from GitHub's gemoji list (MIT licence).
-
 ## Licence
 
 GPL-3.0-only.
@@ -126,3 +107,5 @@ Nitro, server administration, friend requests) is left to Discord's own apps; Ni
 CordCtrl can't tell in advance. Lottie (animated vector) stickers show as their name. Android-only
 behaviour (hiding from screenshots and recents, app shortcuts beyond the .desktop actions
 "Messages" and "Mentions") isn't available on Phosh.
+
+Building from source and testing: see [DEVELOPMENT.md](DEVELOPMENT.md).
