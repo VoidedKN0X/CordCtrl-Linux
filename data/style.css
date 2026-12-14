@@ -1,0 +1,253 @@
+/* Ctrl Tonal (VKNXWorks), from the Android app's Theme.kt, Tonal.kt, Island.kt, Ctrl.kt and Ui.kt.
+   The colours are CSS variables written by src/theme.rs from the tones of one colour. */
+/* Shapes: cards and grouped lists 28 (Island), controls 14, fields 16, dialogs 30, menus 16, posters 14. */
+.card, list.boxed-list, .boxed-list { border-radius: 28px; background: var(--card-bg-color); border: none; box-shadow: none; }
+list.boxed-list > row { border-color: var(--ctrl-divider); }
+button:not(.circular):not(.flat):not(.pill):not(.ctrl-tab) { border-radius: 14px; }
+entry, .entry, textview.ctrl-text { border-radius: 16px; }
+.dim-label, .caption-muted { color: var(--ctrl-muted); opacity: 1; }
+/* Row icons in small rounded tiles (GroupRow: 36, corners 12, icon 18, grey icons in the text colour). */
+image.row-tile { min-width: 36px; min-height: 36px; border-radius: 12px; background: var(--ctrl-raised); -gtk-icon-size: 18px; color: var(--window-fg-color); margin-right: 2px; }
+/* Switches (CtrlSwitch): 52 by 32, one solid accent when on with a white knob, the off tones when off. */
+switch { min-width: 44px; min-height: 24px; padding: 4px; border-radius: 999px; border: none; box-shadow: none; background: var(--ctrl-switch-off); }
+switch:checked { background: var(--accent-bg-color); }
+switch > slider { min-width: 24px; min-height: 24px; margin: 0; border-radius: 999px; border: none; box-shadow: none; background: var(--ctrl-knob-off); }
+switch:checked > slider { background: #FFFFFF; }
+switch:disabled { opacity: 0.45; }
+/* Dialogs (surface, 30) and menus (surface, 16, no shadow). */
+dialog.alert > .dialog-contents, dialog.alert floating-sheet, dialog.alert > sheet, dialog floating-sheet { border-radius: 30px; }
+popover > contents { border-radius: 16px; box-shadow: none; border: 1px solid var(--ctrl-surface); }
+/* Main buttons (CtrlButton): the strong accent tone, fully round. */
+button.suggested-action { background: var(--ctrl-strong); color: var(--ctrl-on-strong); }
+progressbar > trough { background: var(--ctrl-track); }
+progressbar > trough > progress { background: var(--accent-bg-color); }
+
+/* The floating tab bar (CtrlBottomBar): a pill only as wide as its tabs, 60 tall, in the bar tone (42%
+   see-through, solid with "Reduce transparency") with a thin edge and a soft shadow. */
+.ctrl-tabbar {
+  margin: 0 20px 20px 20px;
+  padding: 0 6px;
+  min-height: 60px;
+  border-radius: 999px;
+  background: var(--ctrl-bar);
+  border: 1px solid var(--ctrl-bar-edge);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+.ctrl-tab { min-width: 48px; min-height: 48px; padding: 0 14px; margin: 6px 0; border-radius: 999px; background: transparent; color: var(--ctrl-muted); box-shadow: none; transition: background 200ms, color 200ms; }
+.ctrl-tab.selected { background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); padding: 0 18px; }
+.ctrl-tab-label { font-weight: 600; font-size: 14px; }
+
+/* Sub screen top bars (CtrlSubTopBar): a 44 square back button with a thin edge, the title on the left
+   (headlineSmall: 24, bold, tight). */
+/* With the header bar's own 6 a side: the back square and the last action 20 from the edges (Gutter). */
+headerbar.ctrl-backbar { padding: 8px 14px 8px 14px; min-height: 52px; background: var(--window-bg-color); box-shadow: none; }
+headerbar.ctrl-backbar .start > .square-button { min-width: 44px; min-height: 44px; margin-right: 6px; }
+headerbar.ctrl-backbar .square-button image { -gtk-icon-size: 20px; }
+.back-title { font-size: 22px; font-weight: 700; letter-spacing: -0.4px; }
+
+/* Shared Ctrl pieces */
+/* CtrlWordmark: "CordCtrl", titleSmall (15, semibold) in the muted tone. */
+.ctrl-wordmark { font-weight: 600; font-size: 15px; color: var(--ctrl-muted); }
+/* A tab's top bar: with the header bar's own 6 and the wordmark's 4, the wordmark 20 in, the profile
+   picture 20 from the right (Gutter). */
+headerbar.tab-top { padding-left: 10px; padding-right: 14px; }
+/* TabTitle: headlineSmall, semibold. */
+.tab-title { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; margin: 14px 20px 10px 20px; }
+/* Section labels (CtrlType.Label): the system font, 11, upper case, in the muted tone. */
+.ctrl-label { font-size: 11px; font-weight: 400; letter-spacing: 0; color: var(--ctrl-muted); }
+/* Settings groups (Ui.kt Group): the label and footer 16 in from the card's edge. */
+.group-title { margin: 18px 36px 8px 36px; }
+.group-footer { margin: 8px 34px 0 34px; font-size: 0.85em; color: var(--ctrl-muted); }
+.group-body { margin: 0 20px; }
+/* CtrlType.Mono: since "System fonts only" the system font at 12 (only logs and codes stay monospace). */
+.mono { font-size: 12px; }
+.numeric { font-feature-settings: "tnum"; }
+.poster { border-radius: 14px; background: var(--ctrl-raised); }
+.poster-small { border-radius: 10px; background: var(--ctrl-raised); }
+.backdrop { background: var(--ctrl-raised); }
+.chip { padding: 1px 8px; border-radius: 999px; font-size: 0.78em; font-weight: 700; background: var(--ctrl-raised); color: var(--ctrl-muted); }
+.chip-accent { background: var(--accent-bg-color); color: var(--accent-fg-color); }
+.chip-strong { background: var(--window-fg-color); color: var(--window-bg-color); }
+.chip-error { background: var(--ctrl-error-container); color: var(--ctrl-on-error-container); }
+.chip-warning { background: color-mix(in srgb, var(--ctrl-warning) 22%, transparent); color: var(--ctrl-warning); }
+.chip-ok { background: color-mix(in srgb, var(--ctrl-ok) 22%, transparent); color: var(--ctrl-ok); }
+.poster-overlay { margin: 6px; }
+.status-dot { min-width: 8px; min-height: 8px; border-radius: 999px; background: var(--ctrl-stopped); }
+.status-dot.on { background: var(--ctrl-accent-text); }
+.status-dot.error { background: var(--error-color); }
+.status-dot.warning { background: var(--ctrl-warning); }
+.status-text { font-size: 0.8em; font-weight: 700; }
+.accent-text { color: var(--ctrl-accent-text); }
+.error-text { color: var(--error-color); }
+.warning-text { color: var(--ctrl-warning); }
+.ok-text { color: var(--ctrl-ok); }
+.muted { color: var(--ctrl-muted); }
+progressbar.ctrl-progress trough { min-height: 6px; border-radius: 3px; background: var(--ctrl-track); }
+progressbar.ctrl-progress progress { min-height: 6px; border-radius: 3px; background: var(--ctrl-progress-fill); }
+progressbar.ctrl-progress.accent progress { background: var(--accent-bg-color); }
+progressbar.ctrl-progress.error progress { background: var(--error-color); }
+progressbar.ctrl-progress.warning progress { background: var(--ctrl-warning); }
+/* CtrlHeroCard (Pulse/Tonal): no box, the big number and text straight on the background in the text colour. */
+.hero { padding: 8px 0; background: transparent; color: var(--window-fg-color); }
+.hero .dim-label, .hero .caption-muted { color: color-mix(in srgb, var(--window-fg-color) 70%, transparent); }
+/* The lock screen's badge keeps its accent tile. */
+image.hero { min-width: 72px; min-height: 72px; padding: 0; border-radius: 24px; background: var(--accent-bg-color); color: var(--accent-fg-color); }
+.ctrl-card { padding: 16px; border-radius: 28px; background: var(--card-bg-color); border: none; }
+.stat-value { font-size: 1.5em; font-weight: 700; }
+/* CtrlType.BigNumber: 64, bold, tight. */
+.big-number { font-size: 64px; font-weight: 700; letter-spacing: -3.2px; }
+.server-chips button, .filter-chips button { border-radius: 999px; padding: 4px 12px; min-height: 0; }
+.server-chips button:checked, .filter-chips button:checked { background: var(--ctrl-strong); color: var(--ctrl-on-strong); }
+.square-button { min-width: 44px; min-height: 44px; border-radius: 14px; background: var(--card-bg-color); border: 1px solid var(--ctrl-border); padding: 0; }
+.avatar-badge { min-width: 10px; min-height: 10px; border-radius: 999px; background: var(--accent-bg-color); border: 2px solid var(--window-bg-color); }
+.cta { min-height: 56px; border-radius: 999px; font-weight: 600; background: var(--ctrl-strong); color: var(--ctrl-on-strong); }
+.cta:disabled { background: var(--ctrl-raised); color: var(--ctrl-inactive); }
+.selection-bar { padding: 6px 10px; margin: 0 12px 14px 12px; border-radius: 28px; background: var(--ctrl-bar); border: 1px solid var(--ctrl-bar-edge); }
+.calendar-day { min-height: 46px; border-radius: 12px; padding: 2px; }
+.calendar-day.today { border: 1px solid var(--accent-bg-color); }
+.calendar-day.selected { background: var(--accent-bg-color); color: var(--accent-fg-color); }
+.calendar-day.other-month { opacity: 0.4; }
+.cal-dot { min-width: 5px; min-height: 5px; border-radius: 3px; background: var(--ctrl-accent-text); }
+.calendar-day.selected .cal-dot { background: var(--accent-fg-color); }
+.pin-dot { min-width: 14px; min-height: 14px; border-radius: 999px; background: var(--ctrl-pin-empty); }
+.pin-dot.filled { background: var(--accent-bg-color); }
+.pin-key { min-width: 72px; min-height: 60px; border-radius: 999px; font-size: 1.5em; font-weight: 600; }
+.lock-brand { font-size: 0.75em; letter-spacing: 0.15em; color: var(--ctrl-muted); }
+/* The easter egg's bubble (EasterEgg.kt): primary container, fully round, 16 semibold. */
+.egg { padding: 12px 20px; border-radius: 999px; background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); font-weight: 600; font-size: 16px; }
+.confetti { font-size: 1.6em; }
+.log-error { color: var(--error-color); }
+.log-warn { color: var(--ctrl-warning); }
+.release-rejected { color: var(--error-color); }
+.ctrl-island {
+  margin-bottom: 18px; padding: 4px 8px; border-radius: 999px;
+  background: var(--ctrl-bar);
+  border: 1px solid var(--ctrl-bar-edge);
+}
+
+/* CordCtrl */
+.wordmark-logo { color: var(--accent-bg-color); }
+.conn-state { font-size: 12px; color: var(--ctrl-warning); margin-left: 4px; }
+button.avatar-button { padding: 0; min-height: 0; min-width: 0; background: none; }
+.tab-badge { background: #E5484D; color: white; border-radius: 999px; font-size: 10px; font-weight: 700; padding: 0 4px; min-width: 10px; margin: -6px -8px 0 0; }
+.mention-badge { background: #E5484D; color: white; border-radius: 999px; font-size: 12px; font-weight: 700; padding: 1px 7px; min-width: 10px; }
+.unread-dot { min-width: 8px; min-height: 8px; border-radius: 999px; background: var(--window-fg-color); }
+.presence { border-radius: 999px; border: 2px solid var(--window-bg-color); min-width: 10px; min-height: 10px; }
+.presence.online { background: #23A55A; }
+.presence.idle { background: #F0B232; }
+.presence.dnd { background: #F23F43; }
+.presence.offline { background: #80848E; }
+.guild-icon { border-radius: 14px; background: var(--ctrl-raised); }
+.guild-initials { font-weight: 700; font-size: 14px; }
+image.folder-tile, image.group-tile { border-radius: 14px; background: var(--ctrl-raised); }
+row.unread .title, .unread .channel-name, .unread .post-title { font-weight: 800; color: var(--window-fg-color); }
+row.muted, .muted.channel-row { opacity: 0.5; }
+row.guild-row .title { font-weight: 500; }
+.guild-description { margin-bottom: 4px; }
+.channel-card { border-radius: 28px; background: var(--card-bg-color); padding: 6px 0; }
+button.category-button { background: none; padding: 8px 18px 4px 18px; min-height: 0; border-radius: 14px; }
+.category-name { font-size: 11px; font-weight: 600; color: var(--ctrl-muted); letter-spacing: 0.4px; }
+button.channel-button { background: none; padding: 0; min-height: 0; border-radius: 14px; margin: 0 6px; }
+button.channel-button:hover { background: var(--ctrl-raised); }
+.channel-row { padding: 9px 12px; }
+.channel-row .channel-name { font-weight: 500; color: var(--ctrl-muted); }
+.channel-row.unread .channel-icon { color: var(--window-fg-color); }
+.thread-row { padding-left: 34px; }
+.channel-icon { color: var(--ctrl-muted); }
+.voice-member { padding: 2px 12px 2px 40px; font-size: 13px; color: var(--ctrl-muted); }
+/* Messages */
+list.messages { background: transparent; }
+list.messages > row { padding: 0; background: none; }
+list.messages > row:hover { background: none; }
+.msg { padding: 8px 16px 2px 16px; }
+.msg.grouped { padding-top: 0; }
+.msg.mentioned { background: color-mix(in srgb, #F0B232 12%, transparent); box-shadow: inset 3px 0 #F0B232; }
+.msg.pending { opacity: 0.55; }
+row.highlight .msg { background: var(--ctrl-raised); }
+.msg-author { font-weight: 700; font-size: 15px; }
+button.author-button { padding: 0; min-height: 0; background: none; }
+.msg-time { font-size: 11px; color: var(--ctrl-muted); }
+.msg-edited { font-size: 11px; color: var(--ctrl-muted); }
+.bot-tag { font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 4px; background: var(--accent-bg-color); color: var(--accent-fg-color); }
+.msg-system { padding: 6px 16px; color: var(--ctrl-muted); font-size: 14px; }
+.msg-reply { font-size: 13px; color: var(--ctrl-muted); }
+.msg-reply-author { font-weight: 600; font-size: 13px; }
+.msg-reply-text { font-size: 13px; color: var(--ctrl-muted); }
+button.reply-button { padding: 0; min-height: 0; background: none; }
+textview.md, textview.md > text { background: transparent; color: var(--window-fg-color); font-size: 15px; }
+.md-quote { border-left: 4px solid var(--ctrl-highest); padding-left: 10px; }
+.md-codeblock { background: var(--ctrl-raised); border-radius: 10px; padding: 8px 10px; }
+.md-code { font-family: monospace; font-size: 13px; }
+.md-lang { font-size: 10px; color: var(--ctrl-muted); }
+.msg-media { border-radius: 12px; background: var(--ctrl-raised); }
+picture.blurred { opacity: 0.08; }
+button.media-cover { background: alpha(black, 0.35); border-radius: 0; }
+image.play-badge { color: white; background: alpha(black, 0.55); border-radius: 999px; padding: 10px; }
+.file-chip { padding: 10px 12px; border-radius: 14px; background: var(--ctrl-raised); }
+.file-name { font-weight: 600; }
+.embed { border-left: 4px solid var(--ctrl-highest); border-radius: 6px 14px 14px 6px; background: var(--ctrl-surface); padding: 10px 12px; }
+.embed-provider, .embed-footer { font-size: 12px; color: var(--ctrl-muted); }
+.embed-author, .embed-field-name { font-weight: 700; font-size: 13px; }
+.embed-title { font-weight: 700; }
+.embed-title.link { color: var(--ctrl-accent-text); }
+button.embed-link { padding: 0; min-height: 0; background: none; }
+button.component-button { border-radius: 10px; padding: 4px 14px; min-height: 32px; font-weight: 600; }
+button.component-button.primary { background: var(--ctrl-strong); color: var(--ctrl-on-strong); }
+button.component-button.success { background: #248046; color: white; }
+button.component-button.danger { background: #DA373C; color: white; }
+button.component-button.secondary, button.component-button.link-button { background: var(--ctrl-raised); }
+.poll { padding: 12px; border-radius: 18px; background: var(--ctrl-surface); }
+.poll-question { font-weight: 700; }
+button.poll-answer { border-radius: 12px; padding: 8px 10px; background: var(--ctrl-raised); }
+button.poll-answer.voted { box-shadow: inset 0 0 0 2px var(--ctrl-accent-text); }
+flowbox.reactions > flowboxchild { padding: 0; }
+button.reaction { border-radius: 999px; padding: 2px 10px; min-height: 28px; background: var(--ctrl-raised); }
+button.reaction.mine { background: var(--ctrl-tab-fill); color: var(--ctrl-tab-ink); box-shadow: inset 0 0 0 1px var(--ctrl-accent-text); }
+.reaction-emoji { font-size: 16px; }
+button.quick-reaction { font-size: 22px; min-width: 46px; min-height: 46px; border-radius: 999px; padding: 0; background: var(--ctrl-raised); }
+button.quick-reaction.mine { background: var(--ctrl-tab-fill); }
+button.thread-chip { border-radius: 12px; padding: 6px 12px; background: var(--ctrl-raised); }
+.thread-name { font-weight: 600; }
+.day-line, .new-line { margin: 10px 16px; font-size: 12px; color: var(--ctrl-muted); }
+.new-line { color: #F23F43; font-weight: 700; }
+.new-line separator { background: #F23F43; }
+.typing { font-size: 12px; color: var(--ctrl-muted); margin: 2px 20px; }
+button.jump-button { background: var(--ctrl-strong); color: var(--ctrl-on-strong); }
+.chat-title { font-weight: 700; font-size: 17px; }
+.chat-subtitle { font-size: 12px; color: var(--ctrl-muted); }
+button.chat-title-button { padding: 2px 6px; min-height: 0; }
+/* The composer */
+.composer { padding: 6px 12px 10px 12px; background: var(--window-bg-color); }
+.composer.read-only { opacity: 0.6; }
+.composer-bar { padding: 4px 12px; border-radius: 14px; background: var(--ctrl-raised); font-size: 13px; }
+togglebutton.mention-toggle { min-height: 26px; min-width: 32px; padding: 0 8px; border-radius: 999px; font-weight: 700; }
+togglebutton.mention-toggle:checked { background: var(--ctrl-strong); color: var(--ctrl-on-strong); }
+.composer-field { border-radius: 22px; background: var(--card-bg-color); padding: 2px 4px 2px 12px; min-height: 44px; }
+textview.composer-text, textview.composer-text > text { background: transparent; font-size: 15px; }
+textview.composer-text { margin: 11px 0; }
+.composer-placeholder { color: var(--ctrl-muted); font-size: 15px; margin-left: 2px; }
+button.composer-round { min-width: 44px; min-height: 44px; border-radius: 999px; padding: 0; background: var(--card-bg-color); }
+button.composer-send { min-width: 44px; min-height: 44px; border-radius: 999px; padding: 0; background: var(--ctrl-strong); color: var(--ctrl-on-strong); }
+button.composer-emoji { min-width: 40px; min-height: 40px; border-radius: 999px; }
+.file-pill { padding: 2px 4px 2px 12px; border-radius: 999px; background: var(--ctrl-raised); font-size: 13px; }
+list.suggestions { margin-bottom: 4px; }
+/* Pickers and sheets */
+button.emoji-cell { min-width: 44px; min-height: 44px; padding: 2px; background: none; border-radius: 10px; }
+.emoji-big { font-size: 26px; padding: 6px; }
+gridview.emoji-grid { background: transparent; }
+gridview.emoji-grid > child { border-radius: 10px; }
+.found-card { padding: 12px 14px; border-radius: 22px; background: var(--card-bg-color); }
+.found-place { font-size: 12px; font-weight: 600; color: var(--ctrl-muted); }
+.found-text { font-size: 14px; }
+.post-title { font-weight: 700; font-size: 16px; }
+.profile-banner { border-radius: 22px; background: var(--ctrl-raised); }
+.profile-name { font-size: 22px; font-weight: 700; }
+.custom-status { font-size: 14px; }
+.role-chip { padding: 2px 10px; border-radius: 999px; background: var(--ctrl-raised); font-size: 13px; }
+.role-dot { min-width: 10px; min-height: 10px; border-radius: 999px; background: var(--ctrl-muted); }
+.you-head { margin: 10px 0 6px 0; }
+.welcome-logo { color: var(--accent-bg-color); }
+.welcome-title { font-size: 32px; font-weight: 800; letter-spacing: -1px; }
+.qr { border-radius: 18px; }
+.viewer-page, .viewer { background: #000000; }
+.viewer-count { color: var(--ctrl-muted); }

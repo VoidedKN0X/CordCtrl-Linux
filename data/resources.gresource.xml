@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gresources>
+  <gresource prefix="/com/vknxworks/CordCtrl">
+    <file alias="style.css">style.css</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-at-symbolic.svg">icons/scalable/actions/cordctrl-at-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-chat-symbolic.svg">icons/scalable/actions/cordctrl-chat-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-forum-symbolic.svg">icons/scalable/actions/cordctrl-forum-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-hash-symbolic.svg">icons/scalable/actions/cordctrl-hash-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-logo-symbolic.svg">icons/scalable/actions/cordctrl-logo-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-megaphone-symbolic.svg">icons/scalable/actions/cordctrl-megaphone-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-pin-symbolic.svg">icons/scalable/actions/cordctrl-pin-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-qr-symbolic.svg">icons/scalable/actions/cordctrl-qr-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-reaction-add-symbolic.svg">icons/scalable/actions/cordctrl-reaction-add-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-send-symbolic.svg">icons/scalable/actions/cordctrl-send-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-servers-symbolic.svg">icons/scalable/actions/cordctrl-servers-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-stage-symbolic.svg">icons/scalable/actions/cordctrl-stage-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-thread-symbolic.svg">icons/scalable/actions/cordctrl-thread-symbolic.svg</file>
+  </gresource>
+</gresources>

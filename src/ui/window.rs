@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! The one window: a navigation stack (tabs at the bottom, pushed screens on top), toasts, and the
+//! app lock watching when you leave and come back. Closing it keeps CordCtrl running in the
+//! background (for notifications) while that's on.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use adw::prelude::*;
+
+use crate::client::Client;
+use crate::data::{account, lock};
+
+#[derive(Clone)]
+pub struct Window(Rc<Inner>);
+
+struct Inner {
+    win: adw::ApplicationWindow,
+    nav: adw::NavigationView,
+    toasts: adw::ToastOverlay,
+    tabs: RefCell<Option<adw::ViewStack>>,
+}
+
+thread_local! {
+    static CURRENT: RefCell<Option<Window>> = const { RefCell::new(None) };
+}
+
+fn report_state(w: &adw::ApplicationWindow) {
+    if let Some(c) = Client::current() {
+        c.window_state(w.is_visible(), w.is_active());
+    }
+}
+
+impl Window {
+    pub fn new(app: &adw::Application) -> Self {
+        let nav = adw::NavigationView::new();
+        let toasts = adw::ToastOverlay::new();
+        toasts.set_child(Some(&nav));
+        let win = adw::ApplicationWindow::builder().application(app).title("CordCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&toasts).build();
+        if crate::test_mode() {
+            win.add_css_class("devel");
+        }
+        win.connect_close_request(|w| {
+            if crate::data::notify::background_wanted() {
+                w.set_visible(false);
+                crate::ui::lock::on_background();
+                report_state(w);
+                gtk::glib::Propagation::Stop
+            } else {
+                if let Some(a) = w.application() {
+                    a.quit();
+                }
+                gtk::glib::Propagation::Proceed
+            }
+        });
+        win.connect_is_active_notify(|w| {
+            if w.is_active() {
+                crate::ui::lock::on_foreground();
+            } else {
+                crate::ui::lock::on_background();
+            }
+            report_state(w);
+        });
+        win.connect_visible_notify(report_state);
+        let this = Self(Rc::new(Inner { win, nav, toasts, tabs: RefCell::new(None) }));
+        CURRENT.with(|c| c.replace(Some(this.clone())));
+        this
+    }
+
+    pub fn current() -> Option<Window> {
+        CURRENT.with(|c| c.borrow().clone())
+    }
+    pub fn present(&self) {
+        self.0.win.present();
+    }
+    pub fn widget(&self) -> &adw::ApplicationWindow {
+        &self.0.win
+    }
+    pub fn nav(&self) -> &adw::NavigationView {
+        &self.0.nav
+    }
+    pub fn push(&self, p: &adw::NavigationPage) {
+        self.0.nav.push(p);
+    }
+    pub fn pop(&self) {
+        self.0.nav.pop();
+    }
+    pub fn toast(&self, t: &str) {
+        let toast = adw::Toast::new(&gtk::glib::markup_escape_text(t));
+        toast.set_timeout(4);
+        self.0.toasts.add_toast(toast);
+    }
+    pub fn set_tabs(&self, s: Option<adw::ViewStack>) {
+        self.0.tabs.replace(s);
+    }
+    /// Shows a main tab ("servers", "dms", "mentions"), closing pushed screens.
+    pub fn select_tab(&self, name: &str) {
+        self.0.nav.pop_to_tag("home");
+        if let Some(s) = self.0.tabs.borrow().as_ref() {
+            s.set_visible_child_name(name);
+        }
+    }
+
+    /// The first screen: the lock screen when the app lock is on, then sign-in or the tabs.
+    pub fn start(&self) {
+        if account::signed_in() && Client::current().is_none() {
+            if let Some(token) = account::token() {
+                Client::start(&token);
+            }
+        }
+        crate::data::notify::sync_autostart();
+        if lock::enabled() && !lock::is_open() {
+            self.0.nav.replace(&[blank()]);
+            crate::ui::lock::lock_screen(self);
+            return;
+        }
+        self.show_main();
+    }
+
+    /// After the lock screen: the tabs again.
+    pub fn unlocked(&self) {
+        if self.0.nav.find_page("home").is_some() {
+            self.0.nav.pop_to_tag("home");
+        } else {
+            self.show_main();
+        }
+    }
+
+    /// The tabs when signed in, the welcome screen otherwise.
+    pub fn show_main(&self) {
+        self.set_tabs(None);
+        if Client::current().is_some() {
+            self.0.nav.replace(&[crate::ui::home::page(self)]);
+        } else {
+            self.0.nav.replace(&[crate::ui::signin::welcome(self)]);
+        }
+        if let Some(p) = crate::test_env("CORDCTRL_PAGE") {
+            let w = self.clone();
+            gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(900), move || {
+                for target in p.split(';') {
+                    crate::ui::open_target(&w, target);
+                }
+            });
+        }
+    }
+}
+
+fn blank() -> adw::NavigationPage {
+    adw::NavigationPage::builder().title("CordCtrl").tag("blank").child(&gtk::Box::new(gtk::Orientation::Vertical, 0)).build()
+}

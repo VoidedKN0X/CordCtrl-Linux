@@ -1,0 +1,142 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! CordCtrl for Linux phones: a native Discord client on GTK4/libadwaita.
+//!
+//!   cordctrl                    open the app
+//!   cordctrl --background       start without a window (at login: notifications)
+//!   cordctrl --page=<target>    open a screen (dms, mentions, you, settings, channel/<id>…)
+//!   cordctrl discord://…        a Discord link (also https://discord.com/channels/…)
+
+mod client;
+mod data;
+mod i18n;
+mod rt;
+mod theme;
+mod ui;
+
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use adw::prelude::*;
+use gtk::gio;
+
+/// Started with --background: no window until asked for one.
+static BACKGROUND: AtomicBool = AtomicBool::new(false);
+
+pub const APP_ID: &str = "com.vknxworks.CordCtrl";
+pub const RES: &str = "/com/vknxworks/CordCtrl";
+
+/// CORDCTRL_TEST=1: a separate instance for testing, with its own app ID, keyring items and
+/// folders (cordctrl-test). It never touches the CordCtrl you use or your Discord sign-in.
+pub fn test_mode() -> bool {
+    static T: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *T.get_or_init(|| std::env::var_os("CORDCTRL_TEST").is_some())
+}
+
+/// The application ID (also the keyring items' "application" attribute).
+pub fn app_id() -> &'static str {
+    if test_mode() { "com.vknxworks.CordCtrl.Test" } else { APP_ID }
+}
+
+/// A test setting from the environment (only read by test instances).
+pub fn test_env(name: &str) -> Option<String> {
+    if !test_mode() {
+        return None;
+    }
+    std::env::var(name).ok().filter(|v| !v.is_empty())
+}
+
+fn main() -> gtk::glib::ExitCode {
+    let _ = rt::rt();
+    gio::resources_register_include!("cordctrl.gresource").expect("bundled resources");
+    let app = adw::Application::builder().application_id(app_id()).flags(gio::ApplicationFlags::HANDLES_OPEN | gio::ApplicationFlags::HANDLES_COMMAND_LINE).build();
+    app.connect_startup(|app| {
+        let p = data::prefs::load();
+        // For checking screens on a device: CORDCTRL_THEME=light|dark|black overrides the setting.
+        let theme = test_env("CORDCTRL_THEME").unwrap_or(p.theme.clone());
+        if let Some(display) = gtk::gdk::Display::default() {
+            gtk::IconTheme::for_display(&display).add_resource_path(&format!("{RES}/icons"));
+        }
+        theme::init(RES, &theme, p.wallpaper_colour, p.reduce_transparency);
+        let quit = gio::SimpleAction::new("quit", None);
+        let a = app.clone();
+        quit.connect_activate(move |_, _| a.quit());
+        app.add_action(&quit);
+        // A tapped notification or a desktop action: "channel/<id>", "dms", "mentions"…
+        let open = gio::SimpleAction::new("open", Some(gtk::glib::VariantTy::STRING));
+        let a = app.clone();
+        open.connect_activate(move |_, v| {
+            if let Some(target) = v.and_then(|v| v.str().map(str::to_owned)) {
+                activate(&a, true);
+                if let Some(w) = ui::window::Window::current() {
+                    ui::open_target(&w, &target);
+                }
+            }
+        });
+        app.add_action(&open);
+        // "Mark as read" on a notification.
+        let read = gio::SimpleAction::new("mark-read", Some(gtk::glib::VariantTy::STRING));
+        read.connect_activate(move |_, v| {
+            if let Some(id) = v.and_then(|v| v.str().and_then(|s| s.parse::<u64>().ok())) {
+                if let Some(c) = client::Client::current() {
+                    c.ack(id, true);
+                }
+            }
+        });
+        app.add_action(&read);
+    });
+    app.connect_command_line(|app, cl| {
+        let args: Vec<String> = cl.arguments().iter().map(|a| a.to_string_lossy().to_string()).collect();
+        let background = args.iter().any(|a| a == "--background");
+        activate(app, !background && !BACKGROUND.swap(false, Ordering::SeqCst));
+        for a in args.iter().skip(1) {
+            if let Some(target) = a.strip_prefix("--page=") {
+                if let Some(w) = ui::window::Window::current() {
+                    ui::open_target(&w, target);
+                }
+            } else if !a.starts_with("--") {
+                if let Some(w) = ui::window::Window::current() {
+                    ui::open_link(&w, a);
+                }
+            }
+        }
+        0.into()
+    });
+    app.connect_activate(|app| activate(app, !BACKGROUND.swap(false, Ordering::SeqCst)));
+    app.connect_open(|app, files, _| {
+        activate(app, true);
+        let Some(w) = ui::window::Window::current() else { return };
+        for f in files {
+            ui::open_link(&w, &f.uri());
+        }
+    });
+    let mut args: Vec<String> = std::env::args().collect();
+    if let Some(i) = args.iter().position(|a| a == "--background") {
+        args.remove(i);
+        BACKGROUND.store(true, Ordering::SeqCst);
+    }
+    app.run_with_args(&args)
+}
+
+fn activate(app: &adw::Application, show: bool) {
+    if let Some(w) = ui::window::Window::current() {
+        if show {
+            w.present();
+        }
+        return;
+    }
+    let win = ui::window::Window::new(app);
+    // Stays alive with the window closed while background mode is on (notifications).
+    std::mem::forget(app.hold());
+    win.start();
+    if show {
+        win.present();
+    }
+    let a = app.clone();
+    gtk::glib::timeout_add_seconds_local(30, move || {
+        let visible = ui::window::Window::current().is_some_and(|w| w.widget().is_visible());
+        if !visible && !data::notify::background_wanted() {
+            a.quit();
+            return gtk::glib::ControlFlow::Break;
+        }
+        gtk::glib::ControlFlow::Continue
+    });
+}

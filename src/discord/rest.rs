@@ -1,0 +1,373 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! Requests to Discord's REST API with the web client's headers, waiting for rate limits instead of
+//! running into them, and handing CAPTCHA challenges to the app (the person solves them in a
+//! browser view) before retrying once.
+
+use std::future::Future;
+use std::pin::Pin;
+use std::sync::{Arc, Mutex, RwLock};
+
+use serde_json::Value;
+
+use super::Endpoints;
+use super::props::ClientInfo;
+use super::ratelimit::{self, Limiter};
+use super::snowflake::now_ms;
+
+/// A CAPTCHA Discord wants solved before it does what was asked.
+#[derive(Clone, Debug, Default)]
+pub struct Captcha {
+    pub service: String,
+    pub sitekey: String,
+    pub rqdata: Option<String>,
+    pub rqtoken: Option<String>,
+    pub session_id: Option<String>,
+}
+
+/// The solved CAPTCHA: the token from the widget.
+#[derive(Clone, Debug)]
+pub struct CaptchaAnswer {
+    pub key: String,
+}
+
+pub type CaptchaHook = Arc<dyn Fn(Captcha) -> Pin<Box<dyn Future<Output = Option<CaptchaAnswer>> + Send>> + Send + Sync>;
+
+#[derive(Debug)]
+pub enum ApiError {
+    /// The token isn't valid any more (signed out elsewhere, changed password).
+    Unauthorized,
+    /// Discord answered with an error: status, Discord's error code and message.
+    Http { status: u16, code: i64, message: String },
+    /// A CAPTCHA was needed and wasn't solved.
+    Captcha,
+    /// Too many retries after rate limits.
+    RateLimited,
+    Network(String),
+    Decode(String),
+}
+
+impl std::fmt::Display for ApiError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            ApiError::Unauthorized => f.write_str("signed out: sign in again"),
+            ApiError::Http { status, code, message } => {
+                if message.is_empty() {
+                    write!(f, "Discord answered {status}")
+                } else if *code != 0 {
+                    write!(f, "{message} ({code})")
+                } else {
+                    f.write_str(message)
+                }
+            }
+            ApiError::Captcha => f.write_str("the CAPTCHA wasn't solved"),
+            ApiError::RateLimited => f.write_str("Discord is rate limiting: try again in a moment"),
+            ApiError::Network(e) => write!(f, "couldn't reach Discord ({e})"),
+            ApiError::Decode(e) => write!(f, "Discord sent something unexpected ({e})"),
+        }
+    }
+}
+
+impl std::error::Error for ApiError {}
+
+impl ApiError {
+    pub fn code(&self) -> i64 {
+        match self {
+            ApiError::Http { code, .. } => *code,
+            _ => 0,
+        }
+    }
+    pub fn status(&self) -> u16 {
+        match self {
+            ApiError::Http { status, .. } => *status,
+            ApiError::Unauthorized => 401,
+            _ => 0,
+        }
+    }
+}
+
+pub type Result<T> = std::result::Result<T, ApiError>;
+
+/// A request body.
+pub enum Body {
+    None,
+    Json(Value),
+    /// multipart/form-data with one `payload_json` part (how the web client sends interactions).
+    PayloadJson(Value),
+}
+
+pub struct Rest {
+    client: reqwest::Client,
+    pub ep: Endpoints,
+    token: RwLock<String>,
+    pub info: Arc<ClientInfo>,
+    limiter: Mutex<Limiter>,
+    captcha: RwLock<Option<CaptchaHook>>,
+    /// The page the person is on (Referer), like the web app's address bar.
+    referer: Mutex<String>,
+    locale: String,
+    timezone: String,
+    /// Called once when Discord says the token is no longer valid.
+    on_unauthorized: RwLock<Option<Arc<dyn Fn() + Send + Sync>>>,
+}
+
+/// The local time zone's name (Europe/Brussels), as the browser reports it.
+pub fn timezone() -> String {
+    if let Ok(tz) = std::env::var("TZ") {
+        let tz = tz.trim_start_matches(':');
+        if tz.contains('/') && !tz.starts_with('/') {
+            return tz.to_string();
+        }
+    }
+    if let Ok(link) = std::fs::read_link("/etc/localtime") {
+        let s = link.to_string_lossy();
+        if let Some(i) = s.find("zoneinfo/") {
+            return s[i + 9..].to_string();
+        }
+    }
+    std::fs::read_to_string("/etc/timezone").map(|s| s.trim().to_string()).ok().filter(|s| !s.is_empty()).unwrap_or_else(|| "UTC".into())
+}
+
+impl Rest {
+    pub fn new(ep: Endpoints, info: Arc<ClientInfo>, token: &str, locale: &str) -> Self {
+        let client = reqwest::Client::builder()
+            .cookie_store(true)
+            .connect_timeout(std::time::Duration::from_secs(15))
+            .timeout(std::time::Duration::from_secs(60))
+            .build()
+            .expect("http client");
+        let web = ep.web.clone();
+        Self {
+            client,
+            ep,
+            token: RwLock::new(token.to_string()),
+            info,
+            limiter: Mutex::new(Limiter::new()),
+            captcha: RwLock::new(None),
+            referer: Mutex::new(format!("{web}/channels/@me")),
+            locale: locale.to_string(),
+            timezone: timezone(),
+            on_unauthorized: RwLock::new(None),
+        }
+    }
+
+    pub fn client(&self) -> &reqwest::Client {
+        &self.client
+    }
+
+    pub fn token(&self) -> String {
+        self.token.read().map(|t| t.clone()).unwrap_or_default()
+    }
+
+    pub fn set_token(&self, t: &str) {
+        if let Ok(mut g) = self.token.write() {
+            *g = t.to_string();
+        }
+    }
+
+    pub fn set_captcha_hook(&self, h: CaptchaHook) {
+        if let Ok(mut g) = self.captcha.write() {
+            *g = Some(h);
+        }
+    }
+
+    pub fn set_unauthorized_hook(&self, h: Arc<dyn Fn() + Send + Sync>) {
+        if let Ok(mut g) = self.on_unauthorized.write() {
+            *g = Some(h);
+        }
+    }
+
+    /// The page being looked at: "/channels/<guild or @me>/<channel>".
+    pub fn set_page(&self, path: &str) {
+        if let Ok(mut r) = self.referer.lock() {
+            *r = format!("{}{path}", self.ep.web);
+        }
+    }
+
+    fn headers(&self, b: reqwest::RequestBuilder, auth: bool) -> reqwest::RequestBuilder {
+        let referer = self.referer.lock().map(|r| r.clone()).unwrap_or_default();
+        let lang = if self.locale.starts_with("en") { "en-US,en;q=0.9".to_string() } else { format!("{},en-US;q=0.9,en;q=0.8", self.locale) };
+        let mut b = b
+            .header("User-Agent", &self.info.user_agent)
+            .header("Accept", "*/*")
+            .header("Accept-Language", lang)
+            .header("Origin", &self.ep.web)
+            .header("Referer", referer)
+            .header("X-Super-Properties", self.info.header())
+            .header("X-Discord-Locale", &self.locale)
+            .header("X-Discord-Timezone", &self.timezone)
+            .header("X-Debug-Options", "bugReporterEnabled");
+        if auth {
+            let t = self.token();
+            if !t.is_empty() {
+                b = b.header("Authorization", t);
+            }
+        }
+        b
+    }
+
+    pub async fn get(&self, path: &str) -> Result<Value> {
+        self.request(reqwest::Method::GET, path, Body::None).await
+    }
+    pub async fn post(&self, path: &str, body: Value) -> Result<Value> {
+        self.request(reqwest::Method::POST, path, Body::Json(body)).await
+    }
+    pub async fn patch(&self, path: &str, body: Value) -> Result<Value> {
+        self.request(reqwest::Method::PATCH, path, Body::Json(body)).await
+    }
+    pub async fn put(&self, path: &str, body: Option<Value>) -> Result<Value> {
+        self.request(reqwest::Method::PUT, path, body.map(Body::Json).unwrap_or(Body::None)).await
+    }
+    pub async fn delete(&self, path: &str) -> Result<Value> {
+        self.request(reqwest::Method::DELETE, path, Body::None).await
+    }
+
+    /// One API request: waits for its rate-limit bucket, retries after a 429 (up to 3 times) and
+    /// once after a solved CAPTCHA.
+    pub async fn request(&self, method: reqwest::Method, path: &str, body: Body) -> Result<Value> {
+        let route = ratelimit::route_key(method.as_str(), path);
+        let url = format!("{}{}", self.ep.api, path);
+        let mut captcha_answer: Option<(CaptchaAnswer, Captcha)> = None;
+        let mut tries_429 = 0;
+        loop {
+            loop {
+                let wait = self.limiter.lock().map(|mut l| l.acquire(&route, now_ms())).unwrap_or(0);
+                if wait == 0 {
+                    break;
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(wait.min(60_000))).await;
+            }
+            let mut b = self.headers(self.client.request(method.clone(), &url), true);
+            match &body {
+                Body::None => {}
+                Body::Json(v) => b = b.json(v),
+                Body::PayloadJson(v) => {
+                    let boundary = format!("----WebKitFormBoundary{}", &super::props::uuid().replace('-', "")[..16]);
+                    let text = format!("--{boundary}\r\nContent-Disposition: form-data; name=\"payload_json\"\r\n\r\n{v}\r\n--{boundary}--\r\n");
+                    b = b.header("Content-Type", format!("multipart/form-data; boundary={boundary}")).body(text);
+                }
+            }
+            if let Some((a, c)) = &captcha_answer {
+                b = b.header("X-Captcha-Key", &a.key);
+                if let Some(t) = &c.rqtoken {
+                    b = b.header("X-Captcha-Rqtoken", t);
+                }
+                if let Some(s) = &c.session_id {
+                    b = b.header("X-Captcha-Session-Id", s);
+                }
+            }
+            let resp = b.send().await.map_err(|e| ApiError::Network(short(&e)))?;
+            let status = resp.status().as_u16();
+            let h = resp.headers();
+            let hs = |k: &str| h.get(k).and_then(|v| v.to_str().ok()).map(str::to_string);
+            let mut info = ratelimit::Info {
+                status,
+                bucket: hs("x-ratelimit-bucket"),
+                limit: hs("x-ratelimit-limit").and_then(|v| v.parse().ok()),
+                remaining: hs("x-ratelimit-remaining").and_then(|v| v.parse().ok()),
+                reset_after: hs("x-ratelimit-reset-after").and_then(|v| v.parse().ok()),
+                retry_after: hs("retry-after").and_then(|v| v.parse().ok()),
+                global: hs("x-ratelimit-global").is_some_and(|v| v == "true"),
+            };
+            let bytes = resp.bytes().await.map_err(|e| ApiError::Network(short(&e)))?;
+            let json: Value = if bytes.is_empty() { Value::Null } else { serde_json::from_slice(&bytes).unwrap_or(Value::Null) };
+            if status == 429 {
+                if let Some(r) = json.get("retry_after").and_then(|v| v.as_f64()) {
+                    info.retry_after = Some(r);
+                }
+                if json.get("global").and_then(|v| v.as_bool()) == Some(true) {
+                    info.global = true;
+                }
+            }
+            let wait = self.limiter.lock().ok().and_then(|mut l| l.update(&route, &info, now_ms()));
+            if status == 429 {
+                tries_429 += 1;
+                if tries_429 > 3 {
+                    return Err(ApiError::RateLimited);
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(wait.unwrap_or(1000).min(60_000))).await;
+                continue;
+            }
+            if (200..300).contains(&status) {
+                return Ok(json);
+            }
+            if status == 401 {
+                if let Some(h) = self.on_unauthorized.read().ok().and_then(|g| g.clone()) {
+                    h();
+                }
+                return Err(ApiError::Unauthorized);
+            }
+            if status == 400 && json.get("captcha_key").is_some() {
+                if captcha_answer.is_some() {
+                    return Err(ApiError::Captcha);
+                }
+                let c = Captcha {
+                    service: json.get("captcha_service").and_then(|v| v.as_str()).unwrap_or("hcaptcha").to_string(),
+                    sitekey: json.get("captcha_sitekey").and_then(|v| v.as_str()).unwrap_or_default().to_string(),
+                    rqdata: json.get("captcha_rqdata").and_then(|v| v.as_str()).map(str::to_string),
+                    rqtoken: json.get("captcha_rqtoken").and_then(|v| v.as_str()).map(str::to_string),
+                    session_id: json.get("captcha_session_id").and_then(|v| v.as_str()).map(str::to_string),
+                };
+                let hook = self.captcha.read().ok().and_then(|g| g.clone());
+                let answer = match hook {
+                    Some(h) => h(c.clone()).await,
+                    None => None,
+                };
+                match answer {
+                    Some(a) => {
+                        captcha_answer = Some((a, c));
+                        continue;
+                    }
+                    None => return Err(ApiError::Captcha),
+                }
+            }
+            return Err(ApiError::Http {
+                status,
+                code: json.get("code").and_then(|v| v.as_i64()).unwrap_or(0),
+                message: json.get("message").and_then(|v| v.as_str()).unwrap_or_default().to_string(),
+            });
+        }
+    }
+
+    /// Downloads a file (CDN, media proxy, attachments) with the browser's user agent, no token.
+    pub async fn fetch(&self, url: &str) -> Result<Vec<u8>> {
+        let r = self.client.get(url).header("User-Agent", &self.info.user_agent).header("Accept", "image/webp,image/png,image/*;q=0.8,*/*;q=0.5").send().await.map_err(|e| ApiError::Network(short(&e)))?;
+        let status = r.status().as_u16();
+        if !(200..300).contains(&status) {
+            return Err(ApiError::Http { status, code: 0, message: String::new() });
+        }
+        Ok(r.bytes().await.map_err(|e| ApiError::Network(short(&e)))?.to_vec())
+    }
+
+    /// Uploads `data` to a cloud upload address (no Discord headers: it's the storage bucket).
+    pub async fn put_upload(&self, url: &str, data: Vec<u8>) -> Result<()> {
+        let r = self
+            .client
+            .put(url)
+            .header("User-Agent", &self.info.user_agent)
+            .header("Content-Type", "application/octet-stream")
+            .header("Origin", &self.ep.web)
+            .body(data)
+            .timeout(std::time::Duration::from_secs(600))
+            .send()
+            .await
+            .map_err(|e| ApiError::Network(short(&e)))?;
+        let status = r.status().as_u16();
+        if !(200..300).contains(&status) {
+            return Err(ApiError::Http { status, code: 0, message: "upload failed".into() });
+        }
+        Ok(())
+    }
+}
+
+/// A network error without addresses (they'd be long and carry signatures).
+fn short(e: &reqwest::Error) -> String {
+    let text = format!("{e}");
+    let text = text.split(" for url").next().unwrap_or(&text).to_string();
+    if e.is_timeout() {
+        "timed out".into()
+    } else if e.is_connect() {
+        "no connection".into()
+    } else {
+        text
+    }
+}

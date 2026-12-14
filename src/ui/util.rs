@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: GPL-3.0-only
+//! Errors and times in plain words, the same everywhere.
+
+use cordcore::discord::rest::ApiError;
+use gtk::glib;
+
+use crate::i18n::{f, p, t};
+
+/// The failure `err` in plain words (no addresses: they're long and carry signatures).
+pub fn humanize(err: &anyhow::Error) -> String {
+    for cause in err.chain() {
+        if let Some(a) = cause.downcast_ref::<ApiError>() {
+            return match a {
+                ApiError::Unauthorized => t("Discord signed you out. Sign in again.").into(),
+                ApiError::Captcha => t("Discord wanted a CAPTCHA solved first.").into(),
+                ApiError::RateLimited => t("Discord asks to slow down: try again in a moment.").into(),
+                ApiError::Network(_) => t("Can't reach Discord - check your connection").into(),
+                ApiError::Decode(_) => t("Discord sent something unexpected").into(),
+                ApiError::Http { status, code, message } => match (*status, *code) {
+                    (_, 50013) => t("You don't have permission to do that here.").into(),
+                    (_, 50007) => t("This person doesn't accept messages from you.").into(),
+                    (_, 10008) => t("That message is gone.").into(),
+                    (_, 10003) => t("That channel is gone.").into(),
+                    (_, 40005) | (413, _) => t("That file is too big for Discord.").into(),
+                    (_, 20016) | (_, 20028) => t("Slow mode is on: wait a little before sending again.").into(),
+                    (403, _) => t("You don't have permission to do that here.").into(),
+                    (404, _) => t("Not found.").into(),
+                    (s, _) if s >= 500 => t("Discord is having trouble: try again later.").into(),
+                    _ if !message.is_empty() => message.clone(),
+                    _ => f("Discord answered {a0}", &[("a0", status)]),
+                },
+            };
+        }
+    }
+    let s = err.to_string();
+    if s.is_empty() { t("Something went wrong").into() } else { s.split(" for url").next().unwrap_or(&s).to_string() }
+}
+
+/// A local time from Unix milliseconds.
+pub fn local(ms: i64) -> Option<glib::DateTime> {
+    glib::DateTime::from_unix_local(ms / 1000).ok()
+}
+
+fn clock(d: &glib::DateTime, seconds: bool) -> String {
+    let fmt = match (crate::data::prefs::load().clock_24h, seconds) {
+        (true, false) => "%H:%M",
+        (true, true) => "%H:%M:%S",
+        (false, false) => "%l:%M %p",
+        (false, true) => "%l:%M:%S %p",
+    };
+    d.format(fmt).map(|s| s.trim().to_string()).unwrap_or_default()
+}
+
+fn same_day(a: &glib::DateTime, b: &glib::DateTime) -> bool {
+    a.year() == b.year() && a.day_of_year() == b.day_of_year()
+}
+
+/// A message's time: "14:05", "Yesterday 14:05" or "3/12/26 14:05".
+pub fn message_time(ms: i64) -> String {
+    let Some(d) = local(ms) else { return String::new() };
+    let Ok(now) = glib::DateTime::now_local() else { return clock(&d, false) };
+    if same_day(&d, &now) {
+        return clock(&d, false);
+    }
+    if let Ok(y) = now.add_days(-1) {
+        if same_day(&d, &y) {
+            return f("Yesterday {a0}", &[("a0", &clock(&d, false))]);
+        }
+    }
+    format!("{} {}", d.format("%x").map(|s| s.to_string()).unwrap_or_default(), clock(&d, false))
+}
+
+/// The day line between messages: "Today", "Yesterday", "Monday 3 March 2026".
+pub fn day_label(ms: i64) -> String {
+    let Some(d) = local(ms) else { return String::new() };
+    let Ok(now) = glib::DateTime::now_local() else { return String::new() };
+    if same_day(&d, &now) {
+        return t("Today").into();
+    }
+    if now.add_days(-1).is_ok_and(|y| same_day(&d, &y)) {
+        return t("Yesterday").into();
+    }
+    d.format("%A %e %B %Y").map(|s| s.replace("  ", " ").to_string()).unwrap_or_default()
+}
+
+/// A <t:…> timestamp in its style (t T d D f F R).
+pub fn timestamp(secs: i64, style: char) -> String {
+    let Some(d) = local(secs * 1000) else { return String::new() };
+    let date_long = || d.format("%e %B %Y").map(|s| s.trim().to_string()).unwrap_or_default();
+    match style {
+        't' => clock(&d, false),
+        'T' => clock(&d, true),
+        'd' => d.format("%x").map(|s| s.to_string()).unwrap_or_default(),
+        'D' => date_long(),
+        'F' => format!("{} {} {}", d.format("%A").map(|s| s.to_string()).unwrap_or_default(), date_long(), clock(&d, false)),
+        'R' => relative(secs * 1000),
+        _ => format!("{} {}", date_long(), clock(&d, false)),
+    }
+}
+
+/// "in 3 hours", "5 minutes ago".
+pub fn relative(ms: i64) -> String {
+    let now = glib::real_time() / 1000;
+    let diff = (ms - now) / 1000;
+    let a = diff.abs();
+    let (n, unit) = if a < 60 {
+        (a, 0)
+    } else if a < 3600 {
+        (a / 60, 1)
+    } else if a < 86_400 {
+        (a / 3600, 2)
+    } else if a < 30 * 86_400 {
+        (a / 86_400, 3)
+    } else if a < 365 * 86_400 {
+        (a / (30 * 86_400), 4)
+    } else {
+        (a / (365 * 86_400), 5)
+    };
+    let future = diff > 0;
+    match (unit, future) {
+        (0, true) => p("in {n} second", "in {n} seconds", n, &[]),
+        (0, false) => p("{n} second ago", "{n} seconds ago", n, &[]),
+        (1, true) => p("in {n} minute", "in {n} minutes", n, &[]),
+        (1, false) => p("{n} minute ago", "{n} minutes ago", n, &[]),
+        (2, true) => p("in {n} hour", "in {n} hours", n, &[]),
+        (2, false) => p("{n} hour ago", "{n} hours ago", n, &[]),
+        (3, true) => p("in {n} day", "in {n} days", n, &[]),
+        (3, false) => p("{n} day ago", "{n} days ago", n, &[]),
+        (4, true) => p("in {n} month", "in {n} months", n, &[]),
+        (4, false) => p("{n} month ago", "{n} months ago", n, &[]),
+        (_, true) => p("in {n} year", "in {n} years", n, &[]),
+        (_, false) => p("{n} year ago", "{n} years ago", n, &[]),
+    }
+}
+
+/// A file size: "820 KB", "3.1 MB".
+pub fn size(bytes: u64) -> String {
+    if bytes < 1024 {
+        format!("{bytes} B")
+    } else if bytes < 1024 * 1024 {
+        format!("{} KB", bytes / 1024)
+    } else {
+        format!("{:.1} MB", bytes as f64 / 1_048_576.0)
+    }
+}
+
+/// #RRGGBB for a Discord colour number.
+pub fn hex(c: u32) -> String {
+    format!("#{:06X}", c & 0xFFFFFF)
+}
