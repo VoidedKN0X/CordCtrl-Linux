@@ -20,3 +20,5 @@ Test hooks exist only in builds with the `testhooks` feature (`scripts/build-pho
 `CORDCTRL_CHAT_SCROLL`, `CORDCTRL_TEST_CLOSE`, `CORDCTRL_TEST_QUIT`, `CORDCTRL_SIGNIN_UA`.
 
 Emoji names come from GitHub's gemoji list (MIT licence).
+
+Blur (blurbar.rs, shared by every Ctrl app) in test builds: `CORDCTRL_TEST_FRAMES=<s>[,<s>]` scrolls the biggest list under the floating bar and prints frame times; `CTRL_BLUR=0` (no blur), `CTRL_BLUR_RADIUS=<dp>`, `CTRL_BLUR_DOWNSCALE=<n>`.

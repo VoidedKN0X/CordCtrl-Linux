@@ -190,6 +190,9 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     bar_blur.set_halign(gtk::Align::Center);
     bar_blur.set_valign(gtk::Align::End);
     overlay.add_overlay(&bar_blur);
+    // CORDCTRL_TEST_FRAMES=<s> (test builds): measures scrolling under the bar.
+    #[cfg(feature = "testhooks")]
+    crate::ui::frametest::schedule(&stack, "CORDCTRL_TEST_FRAMES");
     // Tablets and foldables: the tabs move to the header, the floating bar goes.
     let wide = adw::Breakpoint::new(adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MinWidth, 700.0, adw::LengthUnit::Sp));
     wide.add_setter(&bar, "visible", Some(&false.to_value()));
