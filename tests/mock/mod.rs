@@ -307,7 +307,7 @@ fn ready(st: &State) -> Value {
     let everyone_perms = (1u64 << 10 | 1 << 11 | 1 << 6 | 1 << 14 | 1 << 15 | 1 << 16 | 1 << 18 | 1 << 31 | 1 << 38).to_string();
     let main = json!({
         "id": G_MAIN.to_string(), "joined_at": "2024-01-01T00:00:00+00:00", "large": false, "member_count": 5, "data_mode": "full",
-        "properties": { "id": G_MAIN.to_string(), "name": "Test Server", "icon": "main", "owner_id": ALEX.to_string(), "default_message_notifications": 1, "description": "A made-up server for trying CordCtrl" },
+        "properties": { "id": G_MAIN.to_string(), "name": "Linux Phones", "icon": "main", "owner_id": ALEX.to_string(), "default_message_notifications": 1, "description": "A made-up server for trying CordCtrl" },
         "roles": [
             { "id": G_MAIN.to_string(), "name": "@everyone", "permissions": everyone_perms, "position": 0, "color": 0 },
             { "id": ROLE_MODS.to_string(), "name": "Moderators", "permissions": (1u64 << 13).to_string(), "position": 1, "color": 0x2ECC71, "hoist": true }
@@ -322,7 +322,7 @@ fn ready(st: &State) -> Value {
             channel(C_FORUM, 15, "help-forum", Some(C_CAT), 1, None, json!({ "last_message_id": h.get(&C_POST2).and_then(|l| l.last()).map(|m| m["id"].clone()), "available_tags": [{ "id": "11", "name": "Question", "emoji_name": "❓" }, { "id": "12", "name": "Show-off", "emoji_name": "✨" }] })),
             channel(C_VOICE, 2, "Lounge", Some(C_CAT), 2, None, json!({ "bitrate": 64000, "user_limit": 0 })),
             channel(C_STAFF, 0, "staff-only", Some(C_CAT), 3, None, json!({ "permission_overwrites": [{ "id": G_MAIN.to_string(), "type": 0, "allow": "0", "deny": "1024" }] })),
-            channel(C_CAPTCHA, 0, "captcha-test", Some(C_CAT), 4, None, json!({})),
+            channel(C_CAPTCHA, 0, "bot-commands", Some(C_CAT), 4, None, json!({})),
         ],
         "threads": [channel(C_THREAD, 11, "Planning", Some(C_GENERAL), 0, h.get(&C_THREAD), json!({ "guild_id": G_MAIN.to_string(), "thread_metadata": { "archived": false, "locked": false, "auto_archive_duration": 1440 }, "message_count": 2, "member_count": 3 }))],
     });
