@@ -12,6 +12,14 @@ app itself, no Electron: the web view is only used for Discord's own sign-in pag
 > and never automates anything, but using it is at your own risk. CordCtrl is not made by or
 > affiliated with Discord.
 
+## Screenshots
+
+<p>
+  <img src="data/screenshots/1-channel.png" width="200" alt="A channel with reactions, polls, replies and threads">
+  <img src="data/screenshots/2-server.png" width="200" alt="A server&#x27;s channels, threads and voice channels">
+  <img src="data/screenshots/3-messages.png" width="200" alt="Direct and group messages">
+</p>
+
 ## Features
 
 - **Sign in** on Discord's own login page in a browser view (CAPTCHAs, two-factor codes and

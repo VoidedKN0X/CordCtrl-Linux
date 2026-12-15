@@ -44,6 +44,24 @@
     <control>keyboard</control>
     <control>pointing</control>
   </supports>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/VoidedKN0X/CordCtrl-Linux/main/data/screenshots/1-channel.png</image>
+      <caption>A channel with reactions, polls, replies and threads</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/CordCtrl-Linux/main/data/screenshots/2-server.png</image>
+      <caption>A server's channels, threads and voice channels</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/CordCtrl-Linux/main/data/screenshots/3-messages.png</image>
+      <caption>Direct and group messages</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/VoidedKN0X/CordCtrl-Linux/main/data/screenshots/4-settings.png</image>
+      <caption>Settings</caption>
+    </screenshot>
+  </screenshots>
   <content_rating type="oars-1.1">
     <content_attribute id="social-chat">intense</content_attribute>
     <content_attribute id="social-contacts">intense</content_attribute>
