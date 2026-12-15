@@ -107,6 +107,7 @@ async fn fetch(url: &str) -> Option<Vec<u8>> {
     let b = rest.fetch(url).await.ok()?;
     let _ = tokio::fs::create_dir_all(dir()).await;
     let _ = tokio::fs::write(&path, &b).await;
+    let _ = tokio::fs::set_permissions(&path, std::os::unix::fs::PermissionsExt::from_mode(0o600)).await;
     Some(b)
 }
 
@@ -123,6 +124,7 @@ pub async fn download(url: String, name: String) -> anyhow::Result<PathBuf> {
         let rest = crate::client::rest_for_files().ok_or_else(|| anyhow::anyhow!("not signed in"))?;
         let b = rest.fetch(&url).await?;
         tokio::fs::write(&path, &b).await?;
+        let _ = tokio::fs::set_permissions(&path, std::os::unix::fs::PermissionsExt::from_mode(0o600)).await;
         Ok(path)
     })
     .await

@@ -319,7 +319,7 @@ pub fn text(s: &str, css: &[&str]) -> gtk::Label {
 /// The main call to action: accent fill, 52px tall.
 pub fn cta(label: &str, icon: Option<&str>, on: impl Fn(&gtk::Button) + 'static) -> gtk::Button {
     let b = gtk::Button::builder().css_classes(["cta"]).build();
-    let content = adw::ButtonContent::builder().label(label).build();
+    let content = adw::ButtonContent::builder().label(label).can_shrink(true).build();
     if let Some(i) = icon {
         content.set_icon_name(i);
     }

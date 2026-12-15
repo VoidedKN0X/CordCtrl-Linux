@@ -36,7 +36,8 @@ pub struct Inner {
     store: RefCell<Store>,
     gateway: RefCell<Option<Gateway>>,
     conn: RefCell<ConnState>,
-    listeners: RefCell<Vec<(glib::WeakRef<glib::Object>, Rc<dyn Fn(&Up)>)>>,
+    /// Weak: each screen keeps its own listener (release::tie), so a closed screen goes with it.
+    listeners: RefCell<Vec<std::rc::Weak<dyn Fn(&Up)>>>,
     viewing: Cell<Option<Id>>,
     subscribed: RefCell<HashSet<Id>>,
     typing_sent: RefCell<HashMap<Id, u64>>,
@@ -257,16 +258,16 @@ impl Client {
     }
 
     /// Calls `f` on every update while `owner` lives.
-    pub fn subscribe(&self, owner: &impl IsA<glib::Object>, f: impl Fn(&Up) + 'static) {
-        let w = owner.upcast_ref::<glib::Object>().downgrade();
-        self.0.listeners.borrow_mut().push((w, Rc::new(f)));
+    pub fn subscribe(&self, owner: &impl IsA<gtk::Widget>, f: impl Fn(&Up) + 'static) {
+        let f: Rc<dyn Fn(&Up)> = Rc::new(f);
+        self.0.listeners.borrow_mut().push(crate::ui::release::tie(owner, f));
     }
 
     pub fn emit(&self, up: Up) {
         let list: Vec<Rc<dyn Fn(&Up)>> = {
             let mut l = self.0.listeners.borrow_mut();
-            l.retain(|(w, _)| w.upgrade().is_some());
-            l.iter().map(|(_, f)| f.clone()).collect()
+            l.retain(|f| f.strong_count() > 0);
+            l.iter().filter_map(|f| f.upgrade()).collect()
         };
         for f in list {
             f(&up);

@@ -62,6 +62,7 @@ impl Window {
             report_state(w);
         });
         win.connect_visible_notify(report_state);
+        crate::ui::release::watch(&win, &nav);
         let this = Self(Rc::new(Inner { win, nav, toasts, tabs: RefCell::new(None) }));
         CURRENT.with(|c| c.replace(Some(this.clone())));
         this
@@ -112,6 +113,23 @@ impl Window {
             }
         }
         crate::data::notify::sync_autostart();
+        // Long runs and large text (CORDCTRL_TEST_SOAK, CORDCTRL_TEST_FONT / CTRL_FONT_SCALE), with the mock's ids.
+        #[cfg(feature = "testhooks")]
+        {
+            let (g, general, forum, alex, dm) = ("2000000000000000001", "3000000000000000001", "3000000000000000004", "1000000000000000002", "4000000000000000001");
+            let targets: Vec<String> = vec![
+                "servers".into(), format!("guild/{g}"), "dms".into(), format!("channel/{general}"), "mentions".into(), format!("members/{general}"), format!("pins/{general}"),
+                format!("channel/{dm}"), format!("search/{general}"), format!("profile/{alex}/{g}"), format!("notify/{g}"), format!("threads/{forum}"), format!("channel/3000000000000000002"),
+                format!("emoji/{general}"), format!("commands/{general}"), "you".into(), "status".into(), "friends".into(), "settings".into(), format!("new-post/{forum}"),
+            ];
+            let mut steps: Vec<crate::ui::soak::Step> = vec![];
+            for t in targets {
+                let w = self.clone();
+                let name: &'static str = Box::leak(t.split('/').next().unwrap_or("").to_string().into_boxed_str());
+                steps.push((name, Rc::new(move || crate::ui::open_target(&w, &t))));
+            }
+            crate::ui::soak::start(&self.0.win, "CORDCTRL_TEST_SOAK", "CORDCTRL_TEST_FONT", steps);
+        }
         if lock::enabled() && !lock::is_open() {
             self.0.nav.replace(&[blank()]);
             crate::ui::lock::lock_screen(self);
@@ -149,5 +167,5 @@ impl Window {
 }
 
 fn blank() -> adw::NavigationPage {
-    adw::NavigationPage::builder().title("CordCtrl").tag("blank").child(&gtk::Box::new(gtk::Orientation::Vertical, 0)).build()
+    adw::NavigationPage::builder().title("CordCtrl").child(&gtk::Box::new(gtk::Orientation::Vertical, 0)).build()
 }

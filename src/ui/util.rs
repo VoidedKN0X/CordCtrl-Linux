@@ -67,7 +67,7 @@ pub fn message_time(ms: i64) -> String {
             return f("Yesterday {a0}", &[("a0", &clock(&d, false))]);
         }
     }
-    format!("{} {}", d.format("%x").map(|s| s.to_string()).unwrap_or_default(), clock(&d, false))
+    format!("{} {}", crate::i18n::format_date(&d, "%x"), clock(&d, false))
 }
 
 /// The day line between messages: "Today", "Yesterday", "Monday 3 March 2026".
@@ -80,19 +80,19 @@ pub fn day_label(ms: i64) -> String {
     if now.add_days(-1).is_ok_and(|y| same_day(&d, &y)) {
         return t("Yesterday").into();
     }
-    d.format("%A %e %B %Y").map(|s| s.replace("  ", " ").to_string()).unwrap_or_default()
+    crate::i18n::format_date(&d, "%A %e %B %Y").replace("  ", " ")
 }
 
 /// A <t:…> timestamp in its style (t T d D f F R).
 pub fn timestamp(secs: i64, style: char) -> String {
     let Some(d) = local(secs * 1000) else { return String::new() };
-    let date_long = || d.format("%e %B %Y").map(|s| s.trim().to_string()).unwrap_or_default();
+    let date_long = || crate::i18n::format_date(&d, "%e %B %Y").trim().to_string();
     match style {
         't' => clock(&d, false),
         'T' => clock(&d, true),
-        'd' => d.format("%x").map(|s| s.to_string()).unwrap_or_default(),
+        'd' => crate::i18n::format_date(&d, "%x"),
         'D' => date_long(),
-        'F' => format!("{} {} {}", d.format("%A").map(|s| s.to_string()).unwrap_or_default(), date_long(), clock(&d, false)),
+        'F' => format!("{} {} {}", crate::i18n::format_date(&d, "%A"), date_long(), clock(&d, false)),
         'R' => relative(secs * 1000),
         _ => format!("{} {}", date_long(), clock(&d, false)),
     }

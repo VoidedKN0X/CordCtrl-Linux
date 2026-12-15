@@ -36,12 +36,13 @@ fn autostart_path() -> std::path::PathBuf {
 /// Puts the autostart entry in place while background mode is on, and removes it otherwise.
 /// Test instances never touch it.
 pub fn sync_autostart() {
-    if crate::test_mode() {
+    // Test instances only with CORDCTRL_TEST_AUTOSTART (and a temporary HOME).
+    if crate::test_mode() && crate::test_env("CORDCTRL_TEST_AUTOSTART").is_none() {
         return;
     }
     let p = autostart_path();
     if background_wanted() {
-        let exe = std::env::current_exe().map(|e| e.to_string_lossy().to_string()).unwrap_or_else(|_| "cordctrl".into());
+        let exe = crate::exe_path();
         let body = format!("[Desktop Entry]\nType=Application\nName=CordCtrl\nComment=Discord notifications\nExec={exe} --background\nIcon={}\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n", crate::APP_ID);
         if let Some(d) = p.parent() {
             let _ = std::fs::create_dir_all(d);

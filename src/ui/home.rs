@@ -98,7 +98,8 @@ fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static
     let mut parts: Vec<(&'static str, gtk::Button, gtk::Label)> = vec![];
     for (name, title, icon_name) in tabs {
         let img = gtk::Image::builder().icon_name(*icon_name).pixel_size(20).build();
-        let label = gtk::Label::builder().label(*title).css_classes(["ctrl-tab-label"]).build();
+        // Shortens (…) before the floating bar gets wider than the screen (large text, long translations).
+        let label = gtk::Label::builder().label(*title).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["ctrl-tab-label"]).build();
         let inner = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         inner.set_halign(gtk::Align::Center);
         let io = gtk::Overlay::new();

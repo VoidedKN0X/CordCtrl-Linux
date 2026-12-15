@@ -242,7 +242,6 @@ pub fn open(win: &Window, guild: Id) {
         body.set_tooltip_text(Some(&p("{n} member", "{n} members", member_count as i64, &[])));
     }
     let (page, header) = widgets::page(&name, &widgets::scroll(&body));
-    page.set_tag(Some(&format!("guild-{guild}")));
     let bell = gtk::Button::builder().icon_name("preferences-system-notifications-symbolic").tooltip_text(t("Notification settings")).css_classes(["square-button"]).valign(gtk::Align::Center).build();
     let w = win.clone();
     bell.connect_clicked(move |_| crate::ui::notifsettings::open_guild(&w, Some(guild)));

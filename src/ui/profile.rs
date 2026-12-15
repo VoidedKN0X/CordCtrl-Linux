@@ -126,10 +126,10 @@ pub fn open(win: &Window, user: Id, guild: Option<Id>) {
             }
         }
         let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
-        let since = crate::ui::util::local(snowflake::time_ms(u.id) as i64).and_then(|d| d.format("%e %B %Y").ok()).map(|s| s.trim().to_string()).unwrap_or_default();
+        let since = crate::ui::util::local(snowflake::time_ms(u.id) as i64).map(|d| crate::i18n::format_date(&d, "%e %B %Y")).map(|s| s.trim().to_string()).unwrap_or_default();
         list.append(&widgets::row(t("Discord member since"), Some(&since), Some("x-office-calendar-symbolic")));
         if let Some(j) = profile.as_ref().and_then(|p| p.guild_member.as_ref()).and_then(|m| m.joined_at.as_deref()).and_then(cordcore::discord::model::parse_time_ms) {
-            let s = crate::ui::util::local(j).and_then(|d| d.format("%e %B %Y").ok()).map(|s| s.trim().to_string()).unwrap_or_default();
+            let s = crate::ui::util::local(j).map(|d| crate::i18n::format_date(&d, "%e %B %Y")).map(|s| s.trim().to_string()).unwrap_or_default();
             list.append(&widgets::row(t("Server member since"), Some(&s), Some("go-home-symbolic")));
         }
         let mutual: Vec<String> = profile.as_ref().map(|p| p.mutual_guilds.iter().filter_map(|m| c.store().guilds.get(&m.id).map(|g| g.name.clone())).collect()).unwrap_or_default();

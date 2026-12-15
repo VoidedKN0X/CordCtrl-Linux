@@ -52,6 +52,19 @@ pub fn app_id() -> &'static str {
     if test_mode() { "com.vknxworks.CordCtrl.Test" } else { APP_ID }
 }
 
+/// This program's path for desktop entries (autostart): the installed ~/.local/bin/cordctrl when it
+/// is there, otherwise the running file, never with the " (deleted)" that /proc/self/exe shows while
+/// an update replaces it.
+pub fn exe_path() -> String {
+    let installed = gtk::glib::home_dir().join(".local/bin/cordctrl");
+    let cur = std::env::current_exe().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
+    let cur = cur.strip_suffix(" (deleted)").unwrap_or(&cur).to_string();
+    if installed.is_file() && (cur.is_empty() || !std::path::Path::new(&cur).is_file() || cur.ends_with("/.local/bin/cordctrl")) {
+        return installed.to_string_lossy().to_string();
+    }
+    if cur.is_empty() { "cordctrl".to_string() } else { cur }
+}
+
 /// A test setting from the environment (only read by test instances, only in builds with the
 /// `testhooks` feature).
 #[inline(always)]
@@ -60,14 +73,6 @@ pub fn test_env(name: &str) -> Option<String> {
         return None;
     }
     std::env::var(name).ok().filter(|v| !v.is_empty())
-}
-
-/// This program's path for desktop entries (autostart): never the " (deleted)" that
-/// /proc/self/exe shows while an update replaces the running file.
-pub fn exe_path() -> String {
-    let p = std::env::current_exe().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
-    let p = p.strip_suffix(" (deleted)").unwrap_or(&p).to_string();
-    if p.is_empty() { "cordctrl".to_string() } else { p }
 }
 
 fn main() -> gtk::glib::ExitCode {
@@ -82,6 +87,8 @@ fn main() -> gtk::glib::ExitCode {
             gtk::IconTheme::for_display(&display).add_resource_path(&format!("{RES}/icons"));
         }
         theme::init(RES, &theme, p.wallpaper_colour, p.reduce_transparency);
+        #[cfg(feature = "testhooks")]
+        ui::soak::font("CORDCTRL_TEST_FONT");
         let quit = gio::SimpleAction::new("quit", None);
         let a = app.clone();
         quit.connect_activate(move |_, _| a.quit());
@@ -143,6 +150,12 @@ fn main() -> gtk::glib::ExitCode {
 }
 
 fn activate(app: &adw::Application, show: bool) {
+    // Started at login (--background) while background mode is off (a stale entry): nothing to do.
+    if !show && ui::window::Window::current().is_none() && !data::notify::background_wanted() {
+        // And the stale entry goes.
+        data::notify::sync_autostart();
+        return;
+    }
     if let Some(w) = ui::window::Window::current() {
         if show {
             w.present();

@@ -50,7 +50,7 @@ pub fn welcome(win: &Window) -> adw::NavigationPage {
     body.append(&cta);
     let w = win.clone();
     let qr_b = gtk::Button::builder().css_classes(["pill"]).margin_start(20).margin_end(20).build();
-    qr_b.set_child(Some(&adw::ButtonContent::builder().icon_name("cordctrl-qr-symbolic").label(t("Sign in with a QR code")).build()));
+    qr_b.set_child(Some(&adw::ButtonContent::builder().icon_name("cordctrl-qr-symbolic").label(t("Sign in with a QR code")).can_shrink(true).build()));
     qr_b.connect_clicked(move |_| qr(&w));
     body.append(&qr_b);
     let g = Group::new(None).with_footer(t("CordCtrl never sees your password: you sign in on Discord's own page, or by scanning a code with the Discord app on another phone. The sign-in is kept in this phone's keyring and ended on Discord when you sign out.\n\nCordCtrl is not made by Discord. Discord's terms don't allow third-party clients; accounts using them can (rarely) be flagged. CordCtrl behaves like Discord's own web app, but use it at your own risk."));
@@ -113,7 +113,6 @@ pub fn browser(win: &Window) {
     root.append(&status);
     root.append(&view);
     let (page, _) = widgets::page(t("Sign in with Discord"), &root);
-    page.set_tag(Some("signin-web"));
     let done = Rc::new(Cell::new(false));
     let trying = Rc::new(Cell::new(false));
     let try_token: Rc<dyn Fn(&webkit6::WebView)> = {
@@ -228,7 +227,6 @@ pub fn qr(win: &Window) {
     let area = gtk::Box::new(gtk::Orientation::Vertical, 12);
     body.append(&area);
     let (page, _) = widgets::page(t("Sign in with a QR code"), &widgets::scroll(&body));
-    page.set_tag(Some("signin-qr"));
     win.push(&page);
     start_qr(win, &area, &page);
 }
