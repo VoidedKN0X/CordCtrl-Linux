@@ -256,3 +256,5 @@ gridview.emoji-grid > child { border-radius: 10px; }
 .qr { border-radius: 18px; }
 .viewer-page, .viewer { background: #000000; }
 .viewer-count { color: var(--ctrl-muted); }
+/* Messages above the floating tab bar. */
+toastoverlay.above-bar > toast { margin-bottom: 76px; }

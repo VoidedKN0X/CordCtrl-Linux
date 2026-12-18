@@ -2,6 +2,7 @@
 pub mod account;
 pub mod emoji;
 pub mod images;
+pub mod guard;
 pub mod keys;
 pub mod lock;
 pub mod notify;

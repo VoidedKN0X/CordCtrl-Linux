@@ -97,6 +97,31 @@ pub fn browser(win: &Window) {
 #[cfg(feature = "webview")]
 const READ_TOKEN: &str = "(function(){try{var f=document.createElement('iframe');f.style.display='none';document.body.appendChild(f);var v=f.contentWindow.localStorage.getItem('token');f.remove();if(!v)return '';try{return JSON.parse(v)}catch(e){return v}}catch(e){return ''}})()";
 
+/// An https page of Discord itself (discord.com, discordapp.com and their subdomains).
+#[cfg_attr(not(feature = "webview"), allow(dead_code))]
+fn discord_page(uri: &str) -> bool {
+    // A test instance signs in at its local stand-in.
+    if crate::test_env("CORDCTRL_MOCK").is_some_and(|base| uri.starts_with(&base)) {
+        return true;
+    }
+    let Ok(u) = url::Url::parse(uri) else { return false };
+    let host = u.host_str().unwrap_or("").to_lowercase();
+    u.scheme() == "https" && ["discord.com", "discordapp.com"].iter().any(|d| host == *d || host.ends_with(&format!(".{d}")))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_token_is_only_read_on_discords_pages() {
+        for u in ["https://discord.com/channels/@me", "https://discord.com/app", "https://ptb.discord.com/login", "https://discordapp.com/app"] {
+            assert!(super::discord_page(u), "{u}");
+        }
+        for u in ["http://discord.com/app", "https://discord.com.evil.example/app", "https://evildiscord.com/channels/@me", "https://example.org/app", "about:blank", ""] {
+            assert!(!super::discord_page(u), "{u}");
+        }
+    }
+}
+
 /// Discord's login page in a browser view.
 #[cfg(feature = "webview")]
 pub fn browser(win: &Window) {
@@ -155,7 +180,9 @@ pub fn browser(win: &Window) {
             let parsed = url::Url::parse(&uri).ok();
             let path = parsed.as_ref().map(|u| u.path().to_string()).unwrap_or_default();
             st.set_label(parsed.as_ref().and_then(|u| u.host_str()).unwrap_or(""));
-            if path.starts_with("/channels") || path.starts_with("/app") {
+            // Only on Discord's own pages: the token is never read from another site's page that
+            // happens to have such a path.
+            if discord_page(&uri) && (path.starts_with("/channels") || path.starts_with("/app")) {
                 tt(v);
             }
         });
@@ -184,6 +211,18 @@ pub fn browser(win: &Window) {
             }
             decision.ignore();
             return true;
+        }
+        // A link you tap that leads off Discord (help pages, an advert) opens in the browser, not in
+        // here. What the page loads by itself (the captcha's frames) is left alone.
+        if kind == webkit6::PolicyDecisionType::NavigationAction {
+            if let Some(action) = decision.downcast_ref::<webkit6::NavigationPolicyDecision>().and_then(|n| n.navigation_action()) {
+                let uri = action.request().and_then(|r| r.uri()).map(|u| u.to_string()).unwrap_or_default();
+                if action.navigation_type() == webkit6::NavigationType::LinkClicked && uri.starts_with("http") && !discord_page(&uri) {
+                    widgets::open_url(&w, &uri);
+                    decision.ignore();
+                    return true;
+                }
+            }
         }
         false
     });
