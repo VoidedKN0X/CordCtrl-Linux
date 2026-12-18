@@ -68,6 +68,12 @@
     <content_attribute id="social-info">mild</content_attribute>
   </content_rating>
   <releases>
+    <release version="1.0.4" date="2026-12-18">
+      <description>
+        <p>The app lock is harder to get around: it stays on when its settings file is removed, the wait after wrong PINs survives a restart, the app locks when the phone's screen locks, and Forgot PIN asks for the phone's password first. Messages appear above the tab bar. The sign-in window only reads your login on Discord's own pages, and links that leave Discord open in the browser.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/CordCtrl-Linux/releases/tag/v1.0.4</url>
+    </release>
     <release version="1.0.3" date="2026-12-16">
       <description>
         <p>Final review on a real phone: layout and text fixes (labels no longer cut off, in all four languages), lower idle CPU use where found, and screenshots for GNOME Software. Details in the commits.</p>
