@@ -1,6 +1,6 @@
 # CordCtrl for Linux phones
 
-[![Tests](https://github.com/VoidedKN0X/CordCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/CordCtrl-Linux/actions/workflows/ci.yml)
+[![Tests](https://github.com/VoidedKN0X/CordCtrl-Linux/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/VoidedKN0X/CordCtrl-Linux/actions/workflows/ci.yml) [![Latest release](https://img.shields.io/github/v/release/VoidedKN0X/CordCtrl-Linux?label=release)](https://github.com/VoidedKN0X/CordCtrl-Linux/releases/latest) [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue)](LICENSE)
 
 A native Discord client for Linux phones (postmarketOS / Phosh, aarch64 Alpine), written in Rust
 with GTK4/libadwaita, in the Ctrl series' "Ctrl Tonal" look (its own colour is stone, #A8A29E;
@@ -108,6 +108,43 @@ cd CordCtrl-Linux-1.0.0-aarch64-alpine
 sh install.sh            # sh install.sh --uninstall to remove
 ```
 
+## Built by GitHub
+
+**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
+from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
+builds has no secrets and the job that publishes runs none of the app's code.
+
+**Check a download.** Compare `sha256sum CordCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
+the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
+`gh attestation verify CordCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/CordCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
+(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
+
+## Privacy
+
+CordCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+
+## Security
+
+Found a security problem? Please don't open a public issue: [report it privately](https://github.com/VoidedKN0X/CordCtrl-Linux/security/advisories/new). [SECURITY.md](SECURITY.md) says what counts, which versions get fixes and how releases are built and protected.
+
+## Not possible on Phosh (or not in CordCtrl)
+
+**Voice and video**: joining voice channels, stage channels, DM calls, screen share and Go Live are
+not in CordCtrl; voice channels show who's there, and incoming DM calls are announced so you can
+answer in the Discord app. Discord voice needs its own UDP media protocol with Opus and, since
+2025, end-to-end encryption (DAVE, MLS-based) on every call; a native implementation is possible in
+principle but can't be verified without using a real account against Discord's servers, so it isn't
+shipped half-working. **Push notifications** as the official app gets them (Firebase) don't exist
+for third-party apps, so notifications come from CordCtrl's own background connection (and stop if
+the phone kills it or loses the network). Account management (registration, password, 2FA setup,
+Nitro, server administration, friend requests) is left to Discord's own apps; Nitro features
+(other servers' emoji, bigger uploads) work as far as Discord allows them for your account but
+CordCtrl can't tell in advance. Lottie (animated vector) stickers show as their name. Android-only
+behaviour (hiding from screenshots and recents, app shortcuts beyond the .desktop actions
+"Messages" and "Mentions") isn't available on Phosh.
+
+Building from source and testing: see [DEVELOPMENT.md](DEVELOPMENT.md).
+
 ## The Ctrl series
 
 Native apps for self-hosted services and everyday tools, all with the same design. Most of them exist for Android and for Linux phones (postmarketOS / Phosh). The Android apps install from their Releases page or the [CtrlF-Droid](https://github.com/VoidedKN0X/CtrlF-Droid) F-Droid repo, the Linux apps with apk from the [Ctrl apk repository](https://github.com/VoidedKN0X/ctrl-apk).
@@ -167,35 +204,6 @@ Native apps for self-hosted services and everyday tools, all with the same desig
 | WakeCtrl | Keep the screen awake, per app or while charging | [WakeCtrl](https://github.com/VoidedKN0X/WakeCtrl) | – |
 | WrtCtrl | Manage your OpenWrt router | [WrtCtrl](https://github.com/VoidedKN0X/WrtCtrl) | [WrtCtrl-Linux](https://github.com/VoidedKN0X/WrtCtrl-Linux) |
 
-## Built by GitHub
-
-**Built by GitHub, not on a personal computer.** Releases are built by [GitHub Actions](.github/workflows/ci.yml)
-from the code in this repository, natively on aarch64 in Alpine edge, after the tests pass; the job that
-builds has no secrets and the job that publishes runs none of the app's code.
-
-**Check a download.** Compare `sha256sum CordCtrl-Linux-<version>-aarch64-alpine.tar.gz` with the SHA-256 in
-the release notes, and check where it was built with the [GitHub CLI](https://cli.github.com/):
-`gh attestation verify CordCtrl-Linux-<version>-aarch64-alpine.tar.gz -R VoidedKN0X/CordCtrl-Linux --signer-workflow VoidedKN0X/ctrl-apk/.github/workflows/app-release.yml`
-(the release workflow is shared by all Ctrl apps and lives in the Ctrl apk repository).
-
-## Licence
+## License
 
 GPL-3.0-only.
-
-## Not possible on Phosh (or not in CordCtrl)
-
-**Voice and video**: joining voice channels, stage channels, DM calls, screen share and Go Live are
-not in CordCtrl; voice channels show who's there, and incoming DM calls are announced so you can
-answer in the Discord app. Discord voice needs its own UDP media protocol with Opus and, since
-2025, end-to-end encryption (DAVE, MLS-based) on every call; a native implementation is possible in
-principle but can't be verified without using a real account against Discord's servers, so it isn't
-shipped half-working. **Push notifications** as the official app gets them (Firebase) don't exist
-for third-party apps, so notifications come from CordCtrl's own background connection (and stop if
-the phone kills it or loses the network). Account management (registration, password, 2FA setup,
-Nitro, server administration, friend requests) is left to Discord's own apps; Nitro features
-(other servers' emoji, bigger uploads) work as far as Discord allows them for your account but
-CordCtrl can't tell in advance. Lottie (animated vector) stickers show as their name. Android-only
-behaviour (hiding from screenshots and recents, app shortcuts beyond the .desktop actions
-"Messages" and "Mentions") isn't available on Phosh.
-
-Building from source and testing: see [DEVELOPMENT.md](DEVELOPMENT.md).
