@@ -37,9 +37,6 @@ impl Window {
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&nav));
         let win = adw::ApplicationWindow::builder().application(app).title("CordCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&toasts).build();
-        if crate::test_mode() {
-            win.add_css_class("devel");
-        }
         win.connect_close_request(|w| {
             if crate::data::notify::background_wanted() {
                 w.set_visible(false);
