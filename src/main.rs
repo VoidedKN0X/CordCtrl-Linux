@@ -19,6 +19,7 @@ macro_rules! hook {
     }};
 }
 
+mod plain;
 mod client;
 mod data;
 mod i18n;

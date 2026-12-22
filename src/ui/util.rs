@@ -33,7 +33,7 @@ pub fn humanize(err: &anyhow::Error) -> String {
         }
     }
     let s = err.to_string();
-    if s.is_empty() { t("Something went wrong").into() } else { s.split(" for url").next().unwrap_or(&s).to_string() }
+    if s.is_empty() { t("Something went wrong").into() } else { crate::plain::cause(&s) }
 }
 
 /// A local time from Unix milliseconds.

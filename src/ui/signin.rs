@@ -306,7 +306,7 @@ fn start_qr(win: &Window, area: &gtk::Box, page: &adw::NavigationPage) {
                 }
                 Step::Cancelled | Step::Failed(_) => {
                     let msg = match &step {
-                        Step::Failed(e) => f("The code stopped working: {a0}", &[("a0", e)]),
+                        Step::Failed(e) => f("The code stopped working: {a0}", &[("a0", &crate::plain::cause(e))]),
                         _ => t("The sign-in was cancelled on the other phone.").to_string(),
                     };
                     area.append(&widgets::text(&msg, &["dim-label"]));
