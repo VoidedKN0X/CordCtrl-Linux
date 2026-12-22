@@ -353,7 +353,7 @@ fn ready(st: &State) -> Value {
         reads.retain(|r| r["id"] != v["id"]);
         reads.push(v.clone());
     }
-    json!({
+    let mut out = json!({
         "v": 9,
         "user": { "id": ME.to_string(), "username": "you", "global_name": "You", "discriminator": "0", "avatar": "me", "email": null, "verified": true, "mfa_enabled": false, "premium_type": 0 },
         "users": users(),
@@ -375,7 +375,23 @@ fn ready(st: &State) -> Value {
         "auth_session_id_hash": "x",
         "analytics_token": "x",
         "api_code_version": 1
-    })
+    });
+    // CORDMOCK_ROWS=<n>: n more group chats and n more servers, so every list is longer than a screen
+    // (for checks that need a list to scroll).
+    if let Some(n) = std::env::var("CORDMOCK_ROWS").ok().and_then(|v| v.parse::<u64>().ok()) {
+        for i in 0..n {
+            let (dm, g) = (7_700_000_000_000_000_000 + i, 7_800_000_000_000_000_000 + i);
+            out["private_channels"].as_array_mut().unwrap().push(json!({ "id": dm.to_string(), "type": 3, "recipient_ids": [SAM.to_string()], "name": format!("Walking group {}", i + 1), "icon": null, "owner_id": SAM.to_string(), "last_message_id": null }));
+            out["guilds"].as_array_mut().unwrap().push(json!({
+                "id": g.to_string(), "joined_at": "2024-04-01T00:00:00+00:00", "member_count": 2,
+                "properties": { "name": format!("Reading circle {}", i + 1), "icon": Value::Null, "owner_id": LOU.to_string(), "default_message_notifications": 1 },
+                "roles": [{ "id": g.to_string(), "permissions": everyone_perms }], "emojis": [], "stickers": [],
+                "channels": [channel(g + 500, 0, "books", None, 0, None, json!({}))], "threads": []
+            }));
+            out["merged_members"].as_array_mut().unwrap().push(json!([{ "user_id": ME.to_string(), "roles": [] }]));
+        }
+    }
+    out
 }
 
 fn supplemental() -> Value {
