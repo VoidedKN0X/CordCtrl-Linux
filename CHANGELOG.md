@@ -4,6 +4,10 @@ What changed in each release of CordCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CordCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.7 (2026-12-22)
+
+a Reply button on message notifications. It opens the chat ready to type: as a reply to that message in servers and group chats, as a plain message between two people.
+
 ## v1.0.6 (2026-12-22)
 
 Messages about a failed connection or a file that cannot be read or written no longer show the system's own text such as "Connection refused (os error 111)": they say what happened in plain words, in English, Dutch, French and German.
