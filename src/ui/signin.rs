@@ -306,7 +306,7 @@ fn start_qr(win: &Window, area: &gtk::Box, page: &adw::NavigationPage) {
                 }
                 Step::Cancelled | Step::Failed(_) => {
                     let msg = match &step {
-                        Step::Failed(e) => f("The code stopped working: {a0}", &[("a0", &crate::plain::cause(e))]),
+                        Step::Failed(e) => f("The code stopped working: {a0}", &[("a0", &stopped_because(e))]),
                         _ => t("The sign-in was cancelled on the other phone.").to_string(),
                     };
                     area.append(&widgets::text(&msg, &["dim-label"]));
@@ -319,4 +319,13 @@ fn start_qr(win: &Window, area: &gtk::Box, page: &adw::NavigationPage) {
             }
         }
     });
+}
+
+/// Why the sign-in code stopped: what remote_auth.rs says itself, or the system's error in plain words.
+fn stopped_because(e: &str) -> String {
+    ["the code expired", "the connection closed", "the server's fingerprint doesn't match this device's key"]
+        .into_iter()
+        .find(|k| *k == e)
+        .map(|k| t(k).to_string())
+        .unwrap_or_else(|| crate::plain::cause(e))
 }

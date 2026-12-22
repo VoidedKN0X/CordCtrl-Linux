@@ -398,5 +398,8 @@
 "The file or folder doesn't exist": "Het bestand of de map bestaat niet",
 "No permission to read or write there": "Geen toestemming om daar te lezen of te schrijven",
 "There's no space left": "Er is geen ruimte meer vrij",
-"The port is already in use": "De poort is al in gebruik"
+"The port is already in use": "De poort is al in gebruik",
+"the code expired": "de code is verlopen",
+"the connection closed": "de verbinding is verbroken",
+"the server's fingerprint doesn't match this device's key": "de vingerafdruk van de server past niet bij de sleutel van dit apparaat"
 }

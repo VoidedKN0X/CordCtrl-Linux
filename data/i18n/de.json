@@ -398,5 +398,8 @@
 "The file or folder doesn't exist": "Die Datei oder der Ordner existiert nicht",
 "No permission to read or write there": "Keine Berechtigung, dort zu lesen oder zu schreiben",
 "There's no space left": "Es ist kein Speicherplatz mehr frei",
-"The port is already in use": "Der Port wird bereits verwendet"
+"The port is already in use": "Der Port wird bereits verwendet",
+"the code expired": "der Code ist abgelaufen",
+"the connection closed": "die Verbindung wurde geschlossen",
+"the server's fingerprint doesn't match this device's key": "der Fingerabdruck des Servers passt nicht zum Schlüssel dieses Geräts"
 }
