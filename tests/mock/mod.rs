@@ -693,6 +693,14 @@ fn route(state: &Shared, base: &str, req: &Request) -> Response {
         }
         ("GET", ["users", "@me", "mentions"]) => {
             let mut out: Vec<Value> = st.messages.values().flatten().filter(|m| m["mentions"].as_array().is_some_and(|a| a.iter().any(|u| u["id"] == ME.to_string())) || m["mention_everyone"] == true).cloned().collect();
+            // CORDMOCK_ROWS=<n>: n more mentions, so this list too is longer than a screen.
+            if let Some(n) = std::env::var("CORDMOCK_ROWS").ok().and_then(|v| v.parse::<u64>().ok()) {
+                let first = out.first().and_then(|m| m["id"].as_str().and_then(|i| i.parse::<u64>().ok())).unwrap_or(1 << 40);
+                for i in 0..n {
+                    let text = format!("<@{ME}> reminder {}: the reading circle meets on Thursday", i + 1);
+                    out.push(msg(first - ((i + 1) << 30), C_GENERAL, Some(G_MAIN), if i % 2 == 0 { SAM } else { KIM }, &text, json!({ "mentions": [find_user(ME)] })));
+                }
+            }
             out.sort_by_key(|m| std::cmp::Reverse(m["id"].as_str().unwrap_or("0").parse::<u64>().unwrap_or(0)));
             ok(json!(out))
         }
