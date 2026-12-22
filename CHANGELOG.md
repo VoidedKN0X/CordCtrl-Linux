@@ -4,6 +4,10 @@ What changed in each release of CordCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CordCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.5 (2026-12-22)
+
+With the app lock on, your Discord sign-in is now stored encrypted with the lock, so nothing can read it before CordCtrl was unlocked (after the phone restarts, notifications start again once you have unlocked CordCtrl). Pictures in messages and link previews are only ever loaded from Discord itself, never from the linked site. A security update for the QR sign-in, and tapping the open tab goes back to the top.
+
 ## v1.0.4 (2026-12-18)
 
 The app lock is harder to get around: it stays on when its settings file is removed, the wait after wrong PINs survives a restart, the app locks when the phone's screen locks, and Forgot PIN asks for the phone's password first. Messages appear above the tab bar. The sign-in window only reads your login on Discord's own pages, and links that leave Discord open in the browser.
