@@ -52,7 +52,7 @@ fn media_of_embed(e: &cordcore::discord::model::Embed) -> Option<Media> {
     let kind = e.kind.as_deref().unwrap_or("rich");
     if kind == "gifv" {
         let v = e.video.as_ref()?;
-        return Some(Media { url: v.url.clone(), show: v.proxy_url.clone().unwrap_or(v.url.clone()), video: true, gif: true, name: "animation.mp4".into() });
+        return Some(Media { url: v.proxy_url.clone().unwrap_or(v.url.clone()), show: v.proxy_url.clone().unwrap_or_default(), video: true, gif: true, name: "animation.mp4".into() });
     }
     let img = e.image.as_ref().or(e.thumbnail.as_ref())?;
     if kind == "video" {
@@ -60,7 +60,7 @@ fn media_of_embed(e: &cordcore::discord::model::Embed) -> Option<Media> {
         return None;
     }
     let name = img.url.rsplit('/').next().unwrap_or("image").split('?').next().unwrap_or("image").to_string();
-    Some(Media { url: img.url.clone(), show: img.proxy_url.clone().unwrap_or(img.url.clone()), video: false, gif: false, name })
+    Some(Media { url: img.url.clone(), show: img.proxy_url.clone().unwrap_or_default(), video: false, gif: false, name })
 }
 
 /// A message's attachment number `index` (and its other pictures and videos to swipe to).

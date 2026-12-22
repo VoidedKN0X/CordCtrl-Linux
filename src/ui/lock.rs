@@ -456,6 +456,11 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                         p.show_dots(0);
                         p.confirm.set_visible(false);
                         if req == Request::Disable {
+                            // The token goes back to plain keyring storage while the key is still there.
+                            if !rt::run(async { tokio::task::spawn_blocking(|| crate::data::account::rewrap(true)).await.unwrap_or(false) }).await {
+                                wrong(t("Couldn't save the PIN. Try again."));
+                                return;
+                            }
                             lock::disable();
                             win.pop();
                             done();
@@ -488,7 +493,19 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                     let (busy, win, done, wrong) = (busy.clone(), win.clone(), done.clone(), wrong.clone());
                     rt::spawn_local(async move {
                         let ok = rt::run(async move {
-                            tokio::task::spawn_blocking(move || if req == Request::Enable { lock::set_up(&pin) } else { lock::change_pin(&pin) }).await.unwrap_or(false)
+                            tokio::task::spawn_blocking(move || {
+                                if req != Request::Enable {
+                                    return lock::change_pin(&pin);
+                                }
+                                // Read the token before the lock exists, then seal it with the new key.
+                                let _ = crate::data::account::token();
+                                lock::set_up(&pin) && (crate::data::account::rewrap(false) || {
+                                    lock::disable();
+                                    false
+                                })
+                            })
+                            .await
+                            .unwrap_or(false)
                         })
                         .await;
                         busy.set(false);

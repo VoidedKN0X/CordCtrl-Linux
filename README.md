@@ -25,7 +25,9 @@ app itself, no Electron: the web view is only used for Discord's own sign-in pag
 - **Sign in** on Discord's own login page in a browser view (CAPTCHAs, two-factor codes and
   new-location checks are handled by Discord's page), or with a **QR code** scanned by the Discord
   app on another phone (Discord's remote auth). CordCtrl never sees your password. The token is
-  kept only in the keyring (gnome-keyring); **Sign out** asks Discord to revoke it and removes
+  kept only in the keyring (gnome-keyring), and with the app lock on it is encrypted there with the
+  lock's key, so it can't be read before CordCtrl was unlocked (after a restart of the phone,
+  notifications start again at the first unlock); **Sign out** asks Discord to revoke it and removes
   everything about the account from the phone.
 - **Servers** in your folders' order (folders open and close), unread (bold), mention counts, muted
   servers dimmed; long-press for "Mark as read" and notification settings.
@@ -44,7 +46,9 @@ app itself, no Electron: the web view is only used for Discord's own sign-in pag
   optionally as spoilers) through Discord's cloud upload like the web client.
 - **Embeds** (link previews, bot embeds with fields, images, thumbnails, footers), GIFs (gifv),
   **stickers**, **polls** (vote, results), **buttons and select menus** of bots, newer layout
-  components (text, sections, galleries, containers).
+  components (text, sections, galleries, containers). Pictures in embeds only ever load from
+  Discord's own media proxy and CDN, never from the linked site, so that site doesn't learn your
+  address or that you read the message.
 - **Reactions**: tap to add/remove, long-press to see who reacted, quick reactions and a full emoji
   picker (your servers' custom emoji and every Unicode emoji by category, with search).
 - **Writing**: replies (ping the author or not), edit your messages (also Up in an empty field),

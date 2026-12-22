@@ -930,16 +930,16 @@ async fn serve_remote_auth(state: Shared, stream: TcpStream, approve_after: Dura
     let (mut sink, mut source) = ws.split();
     let b64 = base64::engine::general_purpose::STANDARD;
     let _ = sink.send(Ws::Text(json!({ "op": "hello", "heartbeat_interval": 41250, "timeout_ms": 120000 }).to_string().into())).await;
-    let mut key: Option<rsa::RsaPublicKey> = None;
+    let mut key: Option<rsa::PublicKey> = None;
     let mut nonce = vec![];
     while let Some(Ok(Ws::Text(t))) = source.next().await {
         let p: Value = serde_json::from_str(&t).unwrap_or(Value::Null);
         match p["op"].as_str().unwrap_or_default() {
             "init" => {
                 let der = b64.decode(p["encoded_public_key"].as_str().unwrap_or_default()).unwrap_or_default();
-                let Ok(k) = rsa::RsaPublicKey::from_public_key_der(&der) else { return };
+                let Ok(k) = rsa::PublicKey::from_public_key_der(&der) else { return };
                 nonce = (0..32).map(|_| rand::random::<u8>()).collect();
-                let enc = k.encrypt(&mut rand::thread_rng(), rsa::Oaep::new::<sha2::Sha256>(), &nonce).unwrap();
+                let enc = k.oaep_encrypt::<rsa::sha2::Sha256>(&nonce).unwrap();
                 let fp = base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(sha2::Sha256::digest(&der));
                 key = Some(k);
                 let _ = sink.send(Ws::Text(json!({ "op": "nonce_proof", "encrypted_nonce": b64.encode(enc) }).to_string().into())).await;
@@ -960,11 +960,11 @@ async fn serve_remote_auth(state: Shared, stream: TcpStream, approve_after: Dura
                 // "Scanned" after a moment, then "approved".
                 tokio::time::sleep(approve_after).await;
                 let user = format!("{ME}:0:me:you");
-                let enc = k.encrypt(&mut rand::thread_rng(), rsa::Oaep::new::<sha2::Sha256>(), user.as_bytes()).unwrap();
+                let enc = k.oaep_encrypt::<rsa::sha2::Sha256>(user.as_bytes()).unwrap();
                 let _ = sink.send(Ws::Text(json!({ "op": "pending_ticket", "encrypted_user_payload": b64.encode(enc) }).to_string().into())).await;
                 tokio::time::sleep(approve_after).await;
                 let ticket = format!("ticket-{}", rand::random::<u32>());
-                let enc_token = k.encrypt(&mut rand::thread_rng(), rsa::Oaep::new::<sha2::Sha256>(), TOKEN.as_bytes()).unwrap();
+                let enc_token = k.oaep_encrypt::<rsa::sha2::Sha256>(TOKEN.as_bytes()).unwrap();
                 state.lock().unwrap().ra_tickets.insert(ticket.clone(), enc_token);
                 let _ = sink.send(Ws::Text(json!({ "op": "pending_login", "ticket": ticket }).to_string().into())).await;
                 let _ = sink.send(Ws::Close(None)).await;

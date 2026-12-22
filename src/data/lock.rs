@@ -2,8 +2,10 @@
 //! The app lock's secrets (LockVault.kt, the shared Ctrl series lock), on Linux.
 //!
 //! - A random 256-bit **vault key**, only in memory while the app is unlocked and wiped when it
-//!   locks: the lock screen stays until it's opened again. (Your Discord token stays in the keyring
-//!   either way, so notifications keep coming while CordCtrl is locked; they then hide the text.)
+//!   locks: the lock screen stays until it's opened again. Your Discord token is kept in the keyring
+//!   encrypted with this key ([crate::data::account]), so it can't be read before the first unlock;
+//!   after that it stays in memory, so notifications keep coming while CordCtrl is locked (they then
+//!   hide the text).
 //! - The vault key is stored twice, encrypted:
 //!   - with a key made from your **PIN**: PBKDF2-HMAC-SHA256 (600 000 rounds) and then an HMAC with a
 //!     pepper kept in the keyring (not in the app's files), so a copy of the files isn't enough to guess it;
@@ -341,6 +343,16 @@ pub fn unlock_with_biometric() -> bool {
         *v = Some(k);
     }
     true
+}
+
+/// Runs `f` with the vault key; None while the app is locked (or the lock is off).
+pub fn with_key<T>(f: impl FnOnce(&[u8; 32]) -> T) -> Option<T> {
+    let k = VAULT_KEY.lock().ok().and_then(|k| *k);
+    k.map(|mut k| {
+        let r = f(&k);
+        guard::wipe(&mut k);
+        r
+    })
 }
 
 /// Wipes the vault key from memory: the app is locked.

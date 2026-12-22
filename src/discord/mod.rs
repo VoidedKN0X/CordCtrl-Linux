@@ -53,6 +53,22 @@ impl Default for Endpoints {
 }
 
 impl Endpoints {
+    /// True when `url` is served by Discord itself (its CDN, media proxy, external-image proxy or
+    /// web host; for a test instance, the mock). Pictures are only ever loaded by themselves from
+    /// these: a link's own host never learns your address or that you read the message.
+    pub fn serves(&self, url: &str) -> bool {
+        let Ok(u) = url::Url::parse(url) else { return false };
+        let Some(host) = u.host_str().map(|h| h.to_ascii_lowercase()) else { return false };
+        for own in [&self.cdn, &self.media, &self.web] {
+            if let Ok(o) = url::Url::parse(own) {
+                if o.host_str().map(|h| h.to_ascii_lowercase()).as_deref() == Some(host.as_str()) && o.scheme() == u.scheme() && o.port_or_known_default() == u.port_or_known_default() {
+                    return true;
+                }
+            }
+        }
+        u.scheme() == "https" && ["discordapp.net", "discordapp.com", "discord.com"].iter().any(|d| host == *d || host.ends_with(&format!(".{d}")))
+    }
+
     /// Everything at one local address (the mock): http://127.0.0.1:PORT for REST and files,
     /// ws://127.0.0.1:PORT for the Gateways.
     pub fn local(base: &str) -> Self {
@@ -66,5 +82,26 @@ impl Endpoints {
             remote_auth: format!("{ws}/remote-auth"),
             web: b.to_string(),
         }
+    }
+}
+
+#[cfg(test)]
+mod endpoint_tests {
+    use super::Endpoints;
+
+    #[test]
+    fn only_discord_serves_pictures() {
+        let e = Endpoints::default();
+        for ok in ["https://cdn.discordapp.com/avatars/1/a.png", "https://media.discordapp.net/attachments/1/2/x.jpg?width=10", "https://images-ext-1.discordapp.net/external/abc/https/example.org/a.png", "https://discord.com/assets/x.svg"] {
+            assert!(e.serves(ok), "{ok}");
+        }
+        for no in ["https://example.org/a.png", "http://cdn.discordapp.com/a.png", "https://discordapp.net.example.org/a.png", "https://evildiscordapp.net/a.png", "https://example.org/?u=https://cdn.discordapp.com/a.png", "not a url", ""] {
+            assert!(!e.serves(no), "{no}");
+        }
+        // A test instance: the mock's own address, nothing else.
+        let m = Endpoints::local("http://127.0.0.1:4455");
+        assert!(m.serves("http://127.0.0.1:4455/media/a.png"));
+        assert!(!m.serves("http://127.0.0.1:4456/a.png"));
+        assert!(!m.serves("http://192.0.2.1/a.png"));
     }
 }

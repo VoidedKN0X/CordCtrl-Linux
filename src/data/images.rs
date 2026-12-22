@@ -97,7 +97,16 @@ pub fn load(url: &str, done: impl FnOnce(Option<gdk::Texture>) + 'static) {
     });
 }
 
+/// Pictures load by themselves only from Discord's own hosts (its CDN and media proxy), never from
+/// the address a message or embed points at.
+pub fn allowed(url: &str) -> bool {
+    crate::client::endpoints().serves(url)
+}
+
 async fn fetch(url: &str) -> Option<Vec<u8>> {
+    if !allowed(url) {
+        return None;
+    }
     let path = disk_path(url);
     if let Ok(b) = tokio::fs::read(&path).await {
         return Some(b);

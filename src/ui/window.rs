@@ -146,6 +146,18 @@ impl Window {
 
     /// After the lock screen: the tabs again.
     pub fn unlocked(&self) {
+        // With the lock on the token only becomes readable now: connect if that hasn't happened yet.
+        if Client::current().is_none() {
+            if let Some(token) = account::token() {
+                Client::start(&token);
+            }
+        }
+        // A token saved before the lock sealed tokens is sealed now that the lock's key is there.
+        if lock::enabled() {
+            std::thread::spawn(|| {
+                let _ = account::rewrap(false);
+            });
+        }
         if self.0.nav.find_page("home").is_some() {
             self.0.nav.pop_to_tag("home");
         } else {

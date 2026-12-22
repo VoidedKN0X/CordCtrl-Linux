@@ -10,7 +10,7 @@ use std::time::Duration;
 use base64::Engine;
 use futures_util::{SinkExt, StreamExt};
 use rsa::pkcs8::EncodePublicKey;
-use rsa::{Oaep, RsaPrivateKey};
+use rsa::PrivateKey as RsaPrivateKey;
 use serde_json::{Value, json};
 use sha2::Digest;
 use tokio_tungstenite::tungstenite::Message as Ws;
@@ -51,12 +51,12 @@ pub fn start(rest: Arc<Rest>) -> async_channel::Receiver<Step> {
 
 fn decrypt(key: &RsaPrivateKey, b64: &str) -> anyhow::Result<Vec<u8>> {
     let data = base64::engine::general_purpose::STANDARD.decode(b64)?;
-    Ok(key.decrypt(Oaep::new::<sha2::Sha256>(), &data)?)
+    Ok(key.oaep_decrypt::<rsa::sha2::Sha256>(&data)?)
 }
 
 async fn run(rest: Arc<Rest>, tx: &async_channel::Sender<Step>) -> anyhow::Result<()> {
     // A 2048-bit key takes a moment on a phone: made off the async threads.
-    let key = tokio::task::spawn_blocking(|| RsaPrivateKey::new(&mut rand::thread_rng(), 2048)).await??;
+    let key = tokio::task::spawn_blocking(|| RsaPrivateKey::new(&mut getrandom::SysRng, 2048)).await??;
     let spki = key.to_public_key().to_public_key_der()?.as_bytes().to_vec();
     let fingerprint = b64url(&sha2::Sha256::digest(&spki));
     let mut req = format!("{}/?v=2", rest.ep.remote_auth.trim_end_matches('/')).into_client_request()?;

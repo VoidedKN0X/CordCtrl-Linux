@@ -263,8 +263,8 @@ fn embed(win: &Window, guild: Option<Id>, m: &Message, e: &Embed, idx: usize) ->
     // Plain image and GIF links show as the picture alone.
     if kind == "image" || kind == "gifv" {
         let media = if kind == "gifv" { e.thumbnail.as_ref() } else { e.thumbnail.as_ref().or(e.image.as_ref()) };
-        if let Some(img) = media {
-            let url = img.proxy_url.clone().unwrap_or(img.url.clone());
+        if let Some(img) = media.filter(|i| i.proxy_url.is_some()) {
+            let url = img.proxy_url.clone().unwrap_or_default();
             let (w, ch, id) = (win.clone(), m.channel_id, m.id);
             let pic = picture(&api::preview_url(&url, 600, 600), img.width.unwrap_or(0), img.height.unwrap_or(0), 250, 300, false, move || crate::ui::viewer::open_embed(&w, ch, id, idx));
             if kind == "gifv" {
@@ -288,7 +288,7 @@ fn embed(win: &Window, guild: Option<Id>, m: &Message, e: &Embed, idx: usize) ->
     }
     if let Some(a) = &e.author {
         let r = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        if let Some(icon) = a.proxy_icon_url.as_ref().or(a.icon_url.as_ref()) {
+        if let Some(icon) = a.proxy_icon_url.as_ref() {
             r.append(&crate::data::images::image(icon, 20));
         }
         r.append(&gtk::Label::builder().label(&a.name).xalign(0.0).wrap(true).css_classes(["embed-author"]).build());
@@ -332,11 +332,12 @@ fn embed(win: &Window, guild: Option<Id>, m: &Message, e: &Embed, idx: usize) ->
         col.append(&grid);
     }
     let (w, ch, id) = (win.clone(), m.channel_id, m.id);
-    if let Some(img) = &e.image {
-        let url = img.proxy_url.clone().unwrap_or(img.url.clone());
+    // Only the media proxy's copy: the picture's own host is never contacted.
+    if let Some(img) = e.image.as_ref().filter(|i| i.proxy_url.is_some()) {
+        let url = img.proxy_url.clone().unwrap_or_default();
         col.append(&picture(&api::preview_url(&url, 600, 600), img.width.unwrap_or(0), img.height.unwrap_or(0), 220, 240, false, move || crate::ui::viewer::open_embed(&w, ch, id, idx)));
-    } else if let Some(th) = &e.thumbnail {
-        let url = th.proxy_url.clone().unwrap_or(th.url.clone());
+    } else if let Some(th) = e.thumbnail.as_ref().filter(|t| t.proxy_url.is_some()) {
+        let url = th.proxy_url.clone().unwrap_or_default();
         let big = kind == "video" || kind == "article";
         let (mw, mh) = if big { (220, 160) } else { (80, 80) };
         let pic = picture(&api::preview_url(&url, mw * 2, mh * 2), th.width.unwrap_or(0), th.height.unwrap_or(0), mw, mh, false, move || crate::ui::viewer::open_embed(&w, ch, id, idx));
@@ -350,7 +351,7 @@ fn embed(win: &Window, guild: Option<Id>, m: &Message, e: &Embed, idx: usize) ->
     }
     if e.footer.is_some() || e.timestamp.is_some() {
         let r = gtk::Box::new(gtk::Orientation::Horizontal, 6);
-        if let Some(icon) = e.footer.as_ref().and_then(|f| f.proxy_icon_url.clone().or(f.icon_url.clone())) {
+        if let Some(icon) = e.footer.as_ref().and_then(|f| f.proxy_icon_url.clone()) {
             r.append(&crate::data::images::image(&icon, 16));
         }
         let mut text = e.footer.as_ref().map(|f| f.text.clone()).unwrap_or_default();
@@ -470,14 +471,17 @@ fn components(win: &Window, guild: Option<Id>, m: &Message, list: &[Value], col:
                 components(win, guild, m, &all, col);
             }
             11 => {
-                if let Some(url) = c.get("media").and_then(|x| x.get("proxy_url").or(x.get("url"))).and_then(|u| u.as_str()) {
+                if let Some(url) = c.get("media").and_then(|x| x.get("proxy_url")).and_then(|u| u.as_str()) {
                     col.append(&picture(&api::preview_url(url, 160, 160), 80, 80, 80, 80, false, || {}));
                 }
             }
             12 => {
                 for it in c.get("items").and_then(|x| x.as_array()).cloned().unwrap_or_default() {
                     let media = &it["media"];
-                    let url = media.get("proxy_url").or(media.get("url")).and_then(|u| u.as_str()).unwrap_or_default().to_string();
+                    let url = media.get("proxy_url").and_then(|u| u.as_str()).unwrap_or_default().to_string();
+                    if url.is_empty() {
+                        continue;
+                    }
                     let (w, h) = (media.get("width").and_then(|v| v.as_u64()).unwrap_or(0) as u32, media.get("height").and_then(|v| v.as_u64()).unwrap_or(0) as u32);
                     let (win2, u2) = (win.clone(), url.clone());
                     let spoiler = it.get("spoiler").and_then(|s| s.as_bool()).unwrap_or(false);
