@@ -396,6 +396,8 @@ pub fn avatar(user: &User, size: i32, status: Option<&str>) -> gtk::Widget {
 pub fn status_tile(status: &str) -> gtk::Widget {
     let b = gtk::Box::new(gtk::Orientation::Horizontal, 0);
     b.set_size_request(36, 36);
+    // Set here, or the dot's own would widen this tile too and push the row's text aside.
+    b.set_hexpand(false);
     let d = status_dot(status, 36);
     d.set_halign(gtk::Align::Center);
     d.set_valign(gtk::Align::Center);

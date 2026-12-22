@@ -3,7 +3,7 @@
 /* Shapes: cards and grouped lists 28 (Island), controls 14, fields 16, dialogs 30, menus 16, posters 14. */
 .card, list.boxed-list, .boxed-list { border-radius: 28px; background: var(--card-bg-color); border: none; box-shadow: none; }
 list.boxed-list > row { border-color: var(--ctrl-divider); }
-button:not(.circular):not(.flat):not(.pill):not(.ctrl-tab):not(.category-button):not(.channel-button):not(.component-button):not(.composer-emoji):not(.composer-round):not(.composer-send):not(.cta):not(.emoji-cell):not(.media-cover):not(.mention-toggle):not(.pin-key):not(.poll-answer):not(.quick-reaction):not(.reaction):not(.square-button):not(.thread-chip) { border-radius: 14px; }
+button:not(.circular):not(.flat):not(.pill):not(.ctrl-tab):not(.card-button):not(.category-button):not(.channel-button):not(.component-button):not(.composer-emoji):not(.composer-round):not(.composer-send):not(.cta):not(.emoji-cell):not(.media-cover):not(.mention-toggle):not(.pin-key):not(.poll-answer):not(.quick-reaction):not(.reaction):not(.square-button):not(.thread-chip) { border-radius: 14px; }
 entry, .entry, textview.ctrl-text { border-radius: 16px; }
 .dim-label, .caption-muted { color: var(--ctrl-muted); opacity: 1; }
 /* Row icons in small rounded tiles (GroupRow: 36, corners 12, icon 18, grey icons in the text colour). */
@@ -241,6 +241,8 @@ button.emoji-cell { min-width: 44px; min-height: 44px; padding: 2px; background:
 .emoji-big { font-size: 19.5pt; padding: 6px; }
 gridview.emoji-grid { background: transparent; }
 gridview.emoji-grid > child { border-radius: 10px; }
+/* A card that can be tapped: the card is the shape, the button around it shows nothing itself. */
+button.card-button { padding: 0; background: none; border: none; box-shadow: none; border-radius: 22px; font-weight: 400; }
 .found-card { padding: 12px 14px; border-radius: 22px; background: var(--card-bg-color); }
 .found-place { font-size: 9pt; font-weight: 600; color: var(--ctrl-muted); }
 .found-text { font-size: 10.5pt; }
