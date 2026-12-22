@@ -4,6 +4,10 @@ What changed in each release of CordCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CordCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.6 (2026-12-22)
+
+Messages about a failed connection or a file that cannot be read or written no longer show the system's own text such as "Connection refused (os error 111)": they say what happened in plain words, in English, Dutch, French and German.
+
 ## v1.0.5 (2026-12-22)
 
 With the app lock on, your Discord sign-in is now stored encrypted with the lock, so nothing can read it before CordCtrl was unlocked (after the phone restarts, notifications start again once you have unlocked CordCtrl). Pictures in messages and link previews are only ever loaded from Discord itself, never from the linked site. A security update for the QR sign-in, and tapping the open tab goes back to the top.
