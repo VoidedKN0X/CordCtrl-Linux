@@ -1,6 +1,6 @@
 [package]
 name = "cordctrl"
-version = "1.0.7"
+version = "1.0.8"
 edition = "2024"
 license = "GPL-3.0-only"
 description = "CordCtrl for Linux phones: a native Discord client (GTK4/libadwaita)"
