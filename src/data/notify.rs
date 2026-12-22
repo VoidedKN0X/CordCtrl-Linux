@@ -21,6 +21,8 @@ use crate::i18n::{f, t};
 thread_local! {
     /// The lines shown per channel's notification.
     static LINES: RefCell<HashMap<Id, Vec<String>>> = RefCell::new(HashMap::new());
+    /// The newest message in it, for Reply.
+    static LAST: RefCell<HashMap<Id, Message>> = RefCell::new(HashMap::new());
 }
 
 /// Whether CordCtrl stays running with its window closed.
@@ -132,8 +134,17 @@ pub fn message(store: &Store, m: &Message, kind: &Notify, ep: &cordcore::discord
         }
     }
     n.set_default_action_and_target_value("app.open", Some(&format!("channel/{}/{}", m.channel_id, m.id).to_variant()));
+    if store.can_send(m.channel_id) {
+        LAST.with(|l| l.borrow_mut().insert(m.channel_id, m.clone()));
+        n.add_button_with_target_value(t("Reply"), "app.open", Some(&format!("reply/{}", m.channel_id).to_variant()));
+    }
     n.add_button_with_target_value(t("Mark as read"), "app.mark-read", Some(&m.channel_id.to_string().to_variant()));
     app.send_notification(Some(&id_for(m.channel_id)), &n);
+}
+
+/// The message a tap on Reply answers.
+pub fn last(channel: Id) -> Option<Message> {
+    LAST.with(|l| l.borrow().get(&channel).cloned())
 }
 
 /// Someone is calling you in a DM: CordCtrl can't answer (no voice), but tells you.
@@ -155,6 +166,7 @@ pub fn call(store: &Store, channel: Id, ringing: bool) {
 
 /// The channel was read (here or elsewhere): its notification goes.
 pub fn withdraw(channel: Id) {
+    LAST.with(|l| l.borrow_mut().remove(&channel));
     LINES.with(|l| l.borrow_mut().remove(&channel));
     if let Some(app) = app() {
         app.withdraw_notification(&id_for(channel));
@@ -163,6 +175,7 @@ pub fn withdraw(channel: Id) {
 
 /// Every notification CordCtrl posted goes (sign out).
 pub fn withdraw_all() {
+    LAST.with(|l| l.borrow_mut().clear());
     let ids: Vec<Id> = LINES.with(|l| l.borrow_mut().drain().map(|(k, _)| k).collect());
     for c in ids {
         withdraw(c);

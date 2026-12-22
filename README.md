@@ -67,7 +67,7 @@ app itself, no Electron: the web view is only used for Discord's own sign-in pag
 - **Notifications** that follow your Discord notification settings (per server, channel and DM:
   all/mentions/nothing, mutes with end times, suppressed @everyone and role mentions, Do Not
   Disturb, @silent messages, blocked users), one notification per channel with its latest lines,
-  "Mark as read" on it, taken away when you read the channel here or elsewhere; incoming DM calls
+  "Reply" (opens the chat with the message quoted) and "Mark as read" on it, taken away when you read the channel here or elsewhere; incoming DM calls
   are announced. Change those Discord settings from the server, channel and DM screens.
 - **Background mode**: CordCtrl keeps its Gateway connection open with the window closed and starts
   at login (an XDG autostart entry, only while "Run in the background" is on). Its only

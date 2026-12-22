@@ -59,6 +59,20 @@ pub fn reply(channel: Id, m: &Message) {
     }
 }
 
+/// Ready to write in an open chat, from Reply on a notification: in a server or a group chat as a
+/// reply to `m`; between two people just an answer. Behind the lock the keyboard stays with the PIN.
+pub fn write(channel: Id, m: Option<&Message>) {
+    let Some(c) = chat_for(channel).and_then(|c| c.composer.clone()) else { return };
+    let two = Client::current().is_some_and(|cl| cl.store().channels.get(&channel).is_some_and(|ch| ch.kind == 1));
+    if let Some(m) = m.filter(|_| !two) {
+        c.reply(m);
+    }
+    if !crate::data::lock::enabled() || crate::data::lock::is_open() {
+        // (A page just opened gives up the focus first: release::watch.)
+        gtk::glib::idle_add_local_once(move || c.focus());
+    }
+}
+
 /// Edit your message in its open chat.
 pub fn edit(channel: Id, m: &Message) {
     if let Some(c) = chat_for(channel).and_then(|c| c.composer.clone()) {

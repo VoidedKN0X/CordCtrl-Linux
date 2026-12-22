@@ -47,7 +47,7 @@ fn id(s: &str) -> Option<Id> {
 }
 
 /// Opens what a notification, desktop action, link or CORDCTRL_PAGE points at: a tab ("servers",
-/// "dms", "mentions"), "guild/<id>", "channel/<id>[/<message>]", "members/<channel>",
+/// "dms", "mentions"), "guild/<id>", "channel/<id>[/<message>]", "reply/<channel>", "members/<channel>",
 /// "pins/<channel>", "search/<channel>", "profile/<user>[/<guild>]", "notify/<guild>",
 /// "notify-channel/<channel>", "threads/<channel>", "new-post/<forum>", "emoji/<channel>",
 /// "actions/<channel>/<message>", "viewer/<channel>/<message>", "commands/<channel>", "you",
@@ -72,6 +72,14 @@ pub fn open_target(win: &Window, target: &str) {
         "channel" => {
             if let Some(c) = a1 {
                 chat::open_at(win, c, a2);
+            }
+        }
+        // Reply on a notification.
+        "reply" => {
+            if let Some(c) = a1 {
+                let m = crate::data::notify::last(c);
+                chat::open_at(win, c, None);
+                chat::write(c, m.as_ref());
             }
         }
         "members" => {
