@@ -391,5 +391,8 @@
 "{n} year ago": "{n} jaar geleden",
 "{n} years ago": "{n} jaar geleden",
 "Run in the background": "Op de achtergrond uitvoeren",
-"Starts at login and stays connected for notifications. Off: no notifications while CordCtrl is closed": "Start bij het aanmelden en blijft verbonden voor meldingen. Uit: geen meldingen terwijl CordCtrl gesloten is"
+"Starts at login and stays connected for notifications. Off: no notifications while CordCtrl is closed": "Start bij het aanmelden en blijft verbonden voor meldingen. Uit: geen meldingen terwijl CordCtrl gesloten is",
+"Delete and reset?": "Wissen en resetten?",
+"This can't be undone. Your phone may ask for its password first.": "Dit kan niet ongedaan gemaakt worden. Je telefoon vraagt misschien eerst om zijn wachtwoord.",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw."
 }

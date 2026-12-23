@@ -391,5 +391,8 @@
 "{n} year ago": "vor {n} Jahr",
 "{n} years ago": "vor {n} Jahren",
 "Run in the background": "Im Hintergrund ausführen",
-"Starts at login and stays connected for notifications. Off: no notifications while CordCtrl is closed": "Startet bei der Anmeldung und bleibt für Benachrichtigungen verbunden. Aus: keine Benachrichtigungen, während CordCtrl geschlossen ist"
+"Starts at login and stays connected for notifications. Off: no notifications while CordCtrl is closed": "Startet bei der Anmeldung und bleibt für Benachrichtigungen verbunden. Aus: keine Benachrichtigungen, während CordCtrl geschlossen ist",
+"Delete and reset?": "Löschen und zurücksetzen?",
+"This can't be undone. Your phone may ask for its password first.": "Das lässt sich nicht rückgängig machen. Dein Smartphone fragt vielleicht zuerst nach seinem Passwort.",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, daher bleibt die App-Sperre an. Versuche es noch einmal."
 }

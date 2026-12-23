@@ -123,10 +123,12 @@ pub fn rewrap(plain: bool) -> bool {
 }
 
 /// Forgets the token here (Discord revokes it separately, see Client::sign_out).
-pub fn forget() {
-    keys::delete(keys::TOKEN);
+/// True when the token is really gone from the keyring.
+pub fn forget() -> bool {
+    let gone = keys::delete(keys::TOKEN);
     WAITING.store(false, Ordering::SeqCst);
     *TOKEN.lock().unwrap_or_else(|e| e.into_inner()) = Some(None);
+    gone
 }
 
 #[cfg(test)]

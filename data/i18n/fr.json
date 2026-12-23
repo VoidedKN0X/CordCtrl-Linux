@@ -41,10 +41,10 @@
 "Browse Channels": "Parcourir les salons",
 "Can't reach Discord - check your connection": "Discord injoignable - vérifiez votre connexion",
 "Cancel": "Annuler",
-"Change app PIN": "Modifier le code PIN de l'app",
+"Change app PIN": "Modifier le code PIN",
 "Channels & Roles": "Salons et rôles",
 "Chat": "Discussion",
-"Choose an app PIN": "Choisissez un code PIN pour l'app",
+"Choose an app PIN": "Choisir un code PIN",
 "Clear status": "Effacer le statut",
 "Click to see the message": "Touchez pour voir le message",
 "Colour from wallpaper": "Couleur du fond d'écran",
@@ -401,5 +401,8 @@
 "The port is already in use": "Le port est déjà utilisé",
 "the code expired": "le code a expiré",
 "the connection closed": "la connexion a été fermée",
-"the server's fingerprint doesn't match this device's key": "l'empreinte du serveur ne correspond pas à la clé de cet appareil"
+"the server's fingerprint doesn't match this device's key": "l'empreinte du serveur ne correspond pas à la clé de cet appareil",
+"Delete and reset?": "Supprimer et réinitialiser ?",
+"This can't be undone. Your phone may ask for its password first.": "Cette action est irréversible. Votre téléphone demandera peut-être d'abord son mot de passe.",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Tout n'a pas pu être supprimé : le verrouillage reste actif. Réessayez."
 }

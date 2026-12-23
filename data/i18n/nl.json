@@ -401,5 +401,8 @@
 "The port is already in use": "De poort is al in gebruik",
 "the code expired": "de code is verlopen",
 "the connection closed": "de verbinding is verbroken",
-"the server's fingerprint doesn't match this device's key": "de vingerafdruk van de server past niet bij de sleutel van dit apparaat"
+"the server's fingerprint doesn't match this device's key": "de vingerafdruk van de server past niet bij de sleutel van dit apparaat",
+"Delete and reset?": "Wissen en resetten?",
+"This can't be undone. Your phone may ask for its password first.": "Dit kan niet ongedaan gemaakt worden. Je telefoon vraagt misschien eerst om zijn wachtwoord.",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw."
 }

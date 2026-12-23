@@ -97,8 +97,9 @@ pub fn get(kind: &'static str, create: bool) -> Option<[u8; 32]> {
     Some(key)
 }
 
-/// Deletes the key `kind` (turning the app lock off, fingerprint unlock off).
-pub fn delete(kind: &'static str) {
+/// Deletes the key `kind` (turning the app lock off, fingerprint unlock off). True when the keyring
+/// answered and has none left.
+pub fn delete(kind: &'static str) -> bool {
     if let Ok(mut c) = CACHE.lock() {
         if let Some(m) = c.as_mut() {
             m.remove(kind);
@@ -106,13 +107,13 @@ pub fn delete(kind: &'static str) {
     }
     if let Some(dir) = test_keys_dir() {
         let _ = std::fs::remove_file(dir.join(kind));
-        return;
+        return true;
     }
     block(async move {
-        if let Some(kr) = keyring().await {
-            let _ = kr.delete(&attrs(kind)).await;
-        }
-    });
+        let Some(kr) = keyring().await else { return false };
+        let _ = kr.delete(&attrs(kind)).await;
+        kr.search_items(&attrs(kind)).await.is_ok_and(|l| l.is_empty())
+    })
 }
 
 /// Test instances on a machine without a usable keyring (headless checks): CORDCTRL_TEST_KEYS_DIR

@@ -401,5 +401,8 @@
 "The port is already in use": "Der Port wird bereits verwendet",
 "the code expired": "der Code ist abgelaufen",
 "the connection closed": "die Verbindung wurde geschlossen",
-"the server's fingerprint doesn't match this device's key": "der Fingerabdruck des Servers passt nicht zum Schlüssel dieses Geräts"
+"the server's fingerprint doesn't match this device's key": "der Fingerabdruck des Servers passt nicht zum Schlüssel dieses Geräts",
+"Delete and reset?": "Löschen und zurücksetzen?",
+"This can't be undone. Your phone may ask for its password first.": "Das lässt sich nicht rückgängig machen. Dein Smartphone fragt vielleicht zuerst nach seinem Passwort.",
+"Not everything could be deleted, so the app lock stays on. Try again.": "Es konnte nicht alles gelöscht werden, daher bleibt die App-Sperre an. Versuche es noch einmal."
 }
