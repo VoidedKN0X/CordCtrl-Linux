@@ -4,6 +4,10 @@ What changed in each release of CordCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CordCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.9 (2026-12-23)
+
+"Forgot PIN?" now asks twice, deletes the Discord sign-in and the saved pictures first and takes the lock off last. If the app is stopped halfway, the reset is finished at the next start, before anything is shown.
+
 ## v1.0.8 (2026-12-22)
 
 The statuses you can choose line up again, messages in Mentions, pinned messages, forum posts and threads no longer have a second frame around them, the sign-in page's title is no longer cut off, and the app says in Dutch, French and German why a sign-in code stopped working.
