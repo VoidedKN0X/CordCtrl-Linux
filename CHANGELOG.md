@@ -4,6 +4,10 @@ What changed in each release of CordCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CordCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.12 (2026-12-24)
+
+With large text the page no longer runs past the screen while the connection is being retried. Friends, opened from You, is now called Friends. A profile no longer opens with a text cursor in it. The app lock now uses the same time keeping as the other Ctrl apps.
+
 ## v1.0.11 (2026-12-24)
 
 when this phone's keyring doesn't answer at the start, CordCtrl no longer acts as if you were signed out. It says what is wrong, changes nothing and goes on by itself. A PIN that couldn't be checked doesn't count as a wrong one, the lock stays on while your sign-in can't be read, and the wait after wrong PINs no longer begins again when the app restarts. Also new on the You page: report a bug, source code, licence and support.
