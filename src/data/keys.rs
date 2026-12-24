@@ -27,6 +27,7 @@ fn label(kind: &str) -> String {
 /// worker): on a thread and runtime of its own, as the shared one may have every worker waiting on
 /// the keyring. Err: it didn't answer or refused, or not within `wait`; then nothing is known
 /// about the item.
+#[cfg(not(test))]
 fn ask(kind: &'static str, what: Secret, wait: Duration) -> Result<Option<Vec<u8>>, ()> {
     std::thread::spawn(move || {
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().map_err(|_| ())?;
@@ -34,6 +35,11 @@ fn ask(kind: &'static str, what: Secret, wait: Duration) -> Result<Option<Vec<u8
     })
     .join()
     .map_err(|_| ())?
+}
+
+#[cfg(test)]
+fn ask(kind: &'static str, what: Secret, _wait: Duration) -> Result<Option<Vec<u8>>, ()> {
+    super::fake_keyring::ask(kind, "", what)
 }
 
 /// Long enough to type the keyring's password.

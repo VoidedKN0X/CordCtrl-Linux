@@ -3,6 +3,8 @@ pub mod account;
 pub mod emoji;
 pub mod images;
 pub mod guard;
+#[cfg(test)]
+pub mod fake_keyring;
 pub mod keys;
 pub mod lock;
 pub mod notify;

@@ -492,7 +492,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                         if req == Request::Disable {
                             // The token goes back to plain keyring storage while the key is still there.
                             if !rt::run(async { tokio::task::spawn_blocking(|| crate::data::account::rewrap(true)).await.unwrap_or(false) }).await {
-                                wrong(t("Couldn't save the PIN. Try again."));
+                                wrong(t("This phone's keyring didn't answer, so the lock is still on. Try again."));
                                 return;
                             }
                             if !rt::run(async { tokio::task::spawn_blocking(lock::disable).await.unwrap_or(false) }).await {
@@ -539,10 +539,9 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                                 if crate::data::account::silent() {
                                     return false;
                                 }
-                                lock::set_up(&pin) && (crate::data::account::rewrap(false) || {
-                                    let _ = lock::disable();
-                                    false
-                                })
+                                // (Couldn't be sealed: the lock goes again, unless the keyring may hold the
+                                // token sealed with it. Then it stays, with this PIN.)
+                                lock::set_up(&pin) && (crate::data::account::rewrap(false) || !(crate::data::account::without_lock() && lock::disable()))
                             })
                             .await
                             .unwrap_or(false)

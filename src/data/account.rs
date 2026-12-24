@@ -182,6 +182,12 @@ pub fn rewrap(plain: bool) -> bool {
     old == text || (old.starts_with(SEALED) && !plain) || replace_checked(text, &old)
 }
 
+/// The keyring has the token (or none) in a form that needs no app lock. False too when it doesn't
+/// answer: only when this is known may the lock go.
+pub fn without_lock() -> bool {
+    matches!(keys::get_text(keys::TOKEN), Ok(t) if !t.as_deref().unwrap_or_default().starts_with(SEALED))
+}
+
 /// Forgets the token here (Discord revokes it separately, see Client::sign_out).
 /// True when the token is really gone from the keyring.
 pub fn forget() -> bool {
@@ -194,6 +200,26 @@ pub fn forget() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The keyring drops out right after the sealed token was written: the lock that seals it may not go.
+    #[test]
+    fn a_sealed_token_keeps_its_lock() {
+        use crate::data::fake_keyring::with;
+        let sealed = seal(&[7u8; 32], "mfa.token-value");
+        assert!(without_lock(), "signed out");
+        assert!(keys::put_text(keys::TOKEN, "mfa.token-value".into()) && without_lock());
+        with(|k| k.answers = vec![true, false, false]);
+        assert!(!replace_checked(sealed.clone(), "mfa.token-value"));
+        assert!(!without_lock());
+        with(|k| k.silent = true);
+        assert!(!without_lock(), "not known");
+        with(|k| k.silent = false);
+        // It comes back in time: the old text is put back.
+        with(|k| k.answers = vec![true, false, true]);
+        assert!(!replace_checked(sealed, "mfa.token-value"));
+        assert!(without_lock());
+        assert_eq!(keys::get_text(keys::TOKEN), Ok(Some("mfa.token-value".into())));
+    }
 
     #[test]
     fn sealed_token_needs_the_key() {
