@@ -12,7 +12,7 @@ rules, zlib stream…) and the protocol tests against a local mock of Discord (`
 data only; `cargo run --example cordmock` runs it on its own).
 
 Test hooks exist only in builds with the `testhooks` feature (`scripts/build-phone.sh --release --features testhooks`); release builds never have them. They work only with `CORDCTRL_TEST=1` (which uses its own app ID, folders and keyring items):
-`CORDCTRL_MOCK=http://127.0.0.1:<port>` (the mock), `CORDCTRL_TEST_TOKEN`, `CORDCTRL_TEST_KEYS_DIR`,
+`CORDCTRL_MOCK=http://127.0.0.1:<port>` (the mock), `CORDCTRL_TEST_TOKEN`,
 `CORDCTRL_TAB=servers|dms|mentions`, `CORDCTRL_PAGE=<target>` (`guild/<id>`, `channel/<id>[/<msg>]`,
 `members/…`, `pins/…`, `search/…`, `profile/<user>[/<guild>]`, `notify/<guild>`, `threads/…`,
 `forum`/`new-post/…`, `you`, `status`, `settings`, `signin-web`, `signin-qr`…),

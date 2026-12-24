@@ -7,8 +7,9 @@
 //! After the phone restarts, notifications start again the first time CordCtrl is unlocked.
 //! Test instances can be given a token for the local mock (CORDCTRL_TEST_TOKEN) instead.
 
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, mpsc};
+use std::time::Duration;
 
 use super::{keys, lock};
 
@@ -18,6 +19,53 @@ const SEALED: &str = "L1:";
 static TOKEN: Mutex<Option<Option<String>>> = Mutex::new(None);
 /// A sealed token is in the keyring and the lock hasn't been opened yet in this run.
 static WAITING: AtomicBool = AtomicBool::new(false);
+/// The keyring hasn't answered (yet): whether you're signed in isn't known.
+static SILENT: AtomicBool = AtomicBool::new(false);
+/// Ends the pause before the keyring is asked again.
+static NOW: Mutex<Option<mpsc::Sender<()>>> = Mutex::new(None);
+
+pub fn silent() -> bool {
+    SILENT.load(Ordering::SeqCst)
+}
+
+/// Reads the sign-in off the main thread. True: done, [token] has it. False: the keyring takes
+/// longer than two seconds; it's asked again by itself (after 5 seconds, then ever less often, up to
+/// once a minute), and `later` runs on the main thread when it has answered.
+pub fn read(later: impl FnOnce() + Send + 'static) -> bool {
+    if crate::test_env("CORDCTRL_TEST_TOKEN").is_some() {
+        return true;
+    }
+    if SILENT.swap(true, Ordering::SeqCst) {
+        return false;
+    }
+    let (tx, rx) = mpsc::channel();
+    let (go, now) = mpsc::channel();
+    *NOW.lock().unwrap_or_else(|e| e.into_inner()) = Some(go);
+    std::thread::spawn(move || {
+        let mut wait = 5;
+        while look().is_err() {
+            let _ = now.recv_timeout(Duration::from_secs(wait));
+            while now.try_recv().is_ok() {}
+            wait = (wait * 2).min(60);
+        }
+        SILENT.store(false, Ordering::SeqCst);
+        // (Nobody waits any more after two seconds: the receiver is gone.)
+        if tx.send(()).is_err() {
+            gtk::glib::MainContext::default().invoke(later);
+        }
+    });
+    rx.recv_timeout(Duration::from_secs(2)).is_ok()
+}
+
+/// "Try again", or CordCtrl came back in front.
+pub fn try_now() {
+    if silent() {
+        super::guard::ask_again();
+        if let Some(n) = NOW.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+            let _ = n.send(());
+        }
+    }
+}
 
 fn seal(key: &[u8; 32], token: &str) -> String {
     format!("{SEALED}{}", keys::b64(&keys::seal(key, token.as_bytes())))
@@ -31,7 +79,7 @@ fn unseal(key: &[u8; 32], stored: &str) -> Option<String> {
 /// Writes `text` as the keyring's token and reads it back; on any failure the text from before
 /// (`old`) is put back, so a half-done change never costs the sign-in.
 fn replace_checked(text: String, old: &str) -> bool {
-    if keys::put_text(keys::TOKEN, text.clone()) && keys::get_text(keys::TOKEN).as_deref() == Some(text.as_str()) {
+    if keys::put_text(keys::TOKEN, text.clone()) && keys::get_text(keys::TOKEN).ok().flatten().as_deref() == Some(text.as_str()) {
         return true;
     }
     let _ = keys::put_text(keys::TOKEN, old.to_string());
@@ -43,13 +91,21 @@ pub fn token() -> Option<String> {
     if let Some(t) = crate::test_env("CORDCTRL_TEST_TOKEN") {
         return Some(t);
     }
+    if silent() {
+        return None;
+    }
+    look().ok().flatten()
+}
+
+/// Err: the keyring didn't answer; nothing is remembered then.
+fn look() -> Result<Option<String>, ()> {
     let mut g = TOKEN.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(t) = g.as_ref() {
         if t.is_some() || !WAITING.load(Ordering::SeqCst) || !lock::is_open() {
-            return t.clone();
+            return Ok(t.clone());
         }
     }
-    let stored = keys::get_text(keys::TOKEN).filter(|t| !t.trim().is_empty());
+    let stored = keys::get_text(keys::TOKEN)?.filter(|t| !t.trim().is_empty());
     let value = match stored {
         None => {
             WAITING.store(false, Ordering::SeqCst);
@@ -76,12 +132,12 @@ pub fn token() -> Option<String> {
         }
     };
     *g = Some(value.clone());
-    value
+    Ok(value)
 }
 
-/// Signed in, also when the token can't be read until CordCtrl is unlocked.
+/// Signed in, also when the token can't be read until CordCtrl is unlocked or the keyring answers.
 pub fn signed_in() -> bool {
-    token().is_some() || WAITING.load(Ordering::SeqCst)
+    silent() || token().is_some() || WAITING.load(Ordering::SeqCst)
 }
 
 /// Keeps a new token (after sign-in). False when the keyring can't be used.
@@ -109,8 +165,12 @@ pub fn rewrap(plain: bool) -> bool {
     if crate::test_env("CORDCTRL_TEST_TOKEN").is_some() {
         return true;
     }
-    let Some(token) = token() else { return !WAITING.load(Ordering::SeqCst) };
-    let Some(old) = keys::get_text(keys::TOKEN) else { return false };
+    if silent() {
+        return false;
+    }
+    let Ok(token) = look() else { return false };
+    let Some(token) = token else { return !WAITING.load(Ordering::SeqCst) };
+    let Ok(Some(old)) = keys::get_text(keys::TOKEN) else { return false };
     let text = if plain {
         token
     } else {

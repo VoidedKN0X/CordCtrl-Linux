@@ -52,6 +52,7 @@ impl Window {
         });
         win.connect_is_active_notify(|w| {
             if w.is_active() {
+                account::try_now();
                 crate::ui::lock::on_foreground();
             } else {
                 crate::ui::lock::on_background();
@@ -116,11 +117,7 @@ impl Window {
 
     /// The first screen: the lock screen when the app lock is on, then sign-in or the tabs.
     pub fn start(&self) {
-        if account::signed_in() && Client::current().is_none() {
-            if let Some(token) = account::token() {
-                Client::start(&token);
-            }
-        }
+        self.connect();
         crate::data::notify::sync_autostart();
         // Long runs and large text (CORDCTRL_TEST_SOAK, CORDCTRL_TEST_FONT / CTRL_FONT_SCALE), with the mock's ids.
         #[cfg(feature = "testhooks")]
@@ -147,14 +144,30 @@ impl Window {
         self.show_main();
     }
 
+    /// Connects when you're signed in. While the keyring doesn't answer that isn't known: then this
+    /// happens as soon as it does.
+    fn connect(&self) {
+        if Client::current().is_some() {
+            return;
+        }
+        let read = account::read(|| {
+            if let Some(w) = Window::current() {
+                w.connect();
+                crate::data::notify::sync_autostart();
+                if !lock::enabled() || lock::is_open() {
+                    w.show_main();
+                }
+            }
+        });
+        if read && let Some(token) = account::token() {
+            Client::start(&token);
+        }
+    }
+
     /// After the lock screen: the tabs again.
     pub fn unlocked(&self) {
         // With the lock on the token only becomes readable now: connect if that hasn't happened yet.
-        if Client::current().is_none() {
-            if let Some(token) = account::token() {
-                Client::start(&token);
-            }
-        }
+        self.connect();
         // A token saved before the lock sealed tokens is sealed now that the lock's key is there.
         if lock::enabled() {
             std::thread::spawn(|| {
@@ -173,6 +186,8 @@ impl Window {
         self.set_tabs(None);
         if Client::current().is_some() {
             self.0.nav.replace(&[crate::ui::home::page(self)]);
+        } else if account::silent() {
+            self.0.nav.replace(&[crate::ui::signin::waiting()]);
         } else {
             self.0.nav.replace(&[crate::ui::signin::welcome(self)]);
         }

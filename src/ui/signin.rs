@@ -67,6 +67,17 @@ pub fn open(win: &Window) {
     win.show_main();
 }
 
+/// The keyring doesn't answer, so whether you're signed in isn't known: never the welcome screen.
+pub fn waiting() -> adw::NavigationPage {
+    let p = adw::StatusPage::builder().icon_name("system-lock-screen-symbolic").title(t("Your sign-in can't be read now")).description(t("This phone's keyring isn't answering, and it keeps your sign-in. You're not signed out: CordCtrl goes on by itself when the keyring answers.")).build();
+    let b = gtk::Button::builder().label(t("Try again")).halign(gtk::Align::Center).css_classes(["pill", "suggested-action"]).build();
+    b.connect_clicked(|_| account::try_now());
+    p.set_child(Some(&b));
+    let tv = adw::ToolbarView::new();
+    tv.set_content(Some(&p));
+    adw::NavigationPage::builder().title("CordCtrl").tag("home").child(&tv).build()
+}
+
 /// After a sign-in: keep the token, connect, show the tabs.
 fn finish(win: &Window, token: &str, user_agent: Option<String>) {
     if let Some(ua) = user_agent {
