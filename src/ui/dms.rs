@@ -131,6 +131,6 @@ pub fn tab(win: &Window) -> (gtk::Widget, Option<gtk::Widget>) {
     }
     let new = gtk::Button::builder().icon_name("document-edit-symbolic").tooltip_text(t("New message")).css_classes(["square-button"]).valign(gtk::Align::Center).build();
     let w = win.clone();
-    new.connect_clicked(move |_| crate::ui::friends::open(&w));
+    new.connect_clicked(move |_| crate::ui::friends::open(&w, t("New message")));
     (widgets::scroll(&body).upcast(), Some(new.upcast()))
 }

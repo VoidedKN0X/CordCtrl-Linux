@@ -42,7 +42,7 @@ pub fn avatar_button(win: &Window) -> gtk::Widget {
 
 /// "Connecting…" next to the wordmark while the Gateway isn't connected.
 fn conn_label() -> gtk::Label {
-    let l = gtk::Label::builder().css_classes(["conn-state"]).visible(false).build();
+    let l = gtk::Label::builder().ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["conn-state"]).visible(false).build();
     let update = {
         let l = l.clone();
         move || {

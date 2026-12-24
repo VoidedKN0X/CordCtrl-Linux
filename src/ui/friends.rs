@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-//! Your friends with their status, to start a conversation (the Messages tab's pencil).
+//! Your friends with their status, to start a conversation (the Messages tab's pencil, and You).
 
 use adw::prelude::*;
 
@@ -8,7 +8,7 @@ use crate::i18n::t;
 use crate::ui::widgets;
 use crate::ui::window::Window;
 
-pub fn open(win: &Window) {
+pub fn open(win: &Window, title: &str) {
     let Some(c) = Client::current() else { return };
     let body = gtk::Box::new(gtk::Orientation::Vertical, 10);
     body.set_margin_start(20);
@@ -57,6 +57,6 @@ pub fn open(win: &Window) {
         body.append(&widgets::empty("system-users-symbolic", t("No friends yet"), Some(t("Add friends in the Discord app."))));
     }
     entry.connect_search_changed(move |e| fill(&e.text()));
-    let (page, _) = widgets::page(t("New message"), &widgets::scroll(&body));
+    let (page, _) = widgets::page(title, &widgets::scroll(&body));
     win.push(&page);
 }

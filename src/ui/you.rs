@@ -116,7 +116,7 @@ fn fill(win: &Window, body: &gtk::Box) {
     let w = win.clone();
     g.add(&widgets::nav_row(t("Profile"), None, Some("avatar-default-symbolic"), move || crate::ui::profile::open(&w, me.id, None)));
     let w = win.clone();
-    g.add(&widgets::nav_row(t("Friends"), None, Some("system-users-symbolic"), move || crate::ui::friends::open(&w)));
+    g.add(&widgets::nav_row(t("Friends"), None, Some("system-users-symbolic"), move || crate::ui::friends::open(&w, t("Friends"))));
     let w = win.clone();
     g.add(&widgets::nav_row(t("Direct message notifications"), None, Some("preferences-system-notifications-symbolic"), move || crate::ui::notifsettings::open_guild(&w, None)));
     let w = win.clone();

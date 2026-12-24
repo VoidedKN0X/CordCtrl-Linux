@@ -61,7 +61,7 @@ pub fn open(win: &Window, user: Id, guild: Option<Id>) {
         names.set_valign(gtk::Align::Center);
         let shown = c.store().display_name(guild, u.id);
         names.append(&gtk::Label::builder().label(&shown).xalign(0.0).wrap(true).css_classes(["profile-name"]).build());
-        names.append(&gtk::Label::builder().label(u.tag()).xalign(0.0).selectable(true).css_classes(["dim-label"]).build());
+        names.append(&gtk::Label::builder().label(u.tag()).xalign(0.0).selectable(true).can_focus(false).css_classes(["dim-label"]).build());
         if let Some(pn) = gextra.pronouns.clone().or(extra.pronouns.clone()).filter(|x| !x.is_empty()) {
             names.append(&gtk::Label::builder().label(pn).xalign(0.0).css_classes(["dim-label", "caption"]).build());
         }

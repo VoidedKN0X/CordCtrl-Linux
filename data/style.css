@@ -203,6 +203,7 @@ button.component-button.danger { background: #DA373C; color: white; }
 button.component-button.secondary, button.component-button.link-button { background: var(--ctrl-raised); }
 .poll { padding: 12px; border-radius: 18px; background: var(--ctrl-surface); }
 .poll-question { font-weight: 700; }
+button.category-button, button.channel-button, button.author-button, button.reply-button, button.embed-link, button.poll-answer { font-weight: 400; }
 button.poll-answer { border-radius: 12px; padding: 8px 10px; background: var(--ctrl-raised); }
 button.poll-answer.voted { box-shadow: inset 0 0 0 2px var(--ctrl-accent-text); }
 flowbox.reactions > flowboxchild { padding: 0; }

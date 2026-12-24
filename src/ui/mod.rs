@@ -140,7 +140,7 @@ pub fn open_target(win: &Window, target: &str) {
         }
         "you" => you::open(win),
         "status" => you::status(win),
-        "friends" => friends::open(win),
+        "friends" => friends::open(win, crate::i18n::t("Friends")),
         _ => {}
     }
 }
