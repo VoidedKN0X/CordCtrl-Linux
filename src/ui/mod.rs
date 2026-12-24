@@ -19,6 +19,7 @@ pub mod friends;
 pub mod guild;
 pub mod home;
 pub mod inbox;
+pub mod cover;
 pub mod lock;
 pub mod members;
 pub mod message;

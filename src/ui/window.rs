@@ -36,7 +36,8 @@ impl Window {
         let nav = adw::NavigationView::new();
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&nav));
-        let win = adw::ApplicationWindow::builder().application(app).title("CordCtrl").default_width(400).default_height(800).width_request(360).height_request(294).content(&toasts).build();
+        let win = adw::ApplicationWindow::builder().application(app).title("CordCtrl").default_width(400).default_height(800).width_request(360).height_request(294).build();
+        crate::ui::cover::install(&win, &toasts);
         win.connect_close_request(|w| {
             if crate::data::notify::background_wanted() {
                 w.set_visible(false);
@@ -70,6 +71,8 @@ impl Window {
         CURRENT.with(|c| c.borrow().clone())
     }
     pub fn present(&self) {
+        // Locked before it's on the screen again, not once it is.
+        crate::ui::lock::before_showing();
         self.0.win.present();
     }
     pub fn widget(&self) -> &adw::ApplicationWindow {
@@ -174,9 +177,8 @@ impl Window {
                 let _ = account::rewrap(false);
             });
         }
-        if self.0.nav.find_page("home").is_some() {
-            self.0.nav.pop_to_tag("home");
-        } else {
+        // Pages that were open stay as they were.
+        if self.0.nav.find_page("home").is_none() {
             self.show_main();
         }
     }
