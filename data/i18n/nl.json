@@ -404,5 +404,11 @@
 "the server's fingerprint doesn't match this device's key": "de vingerafdruk van de server past niet bij de sleutel van dit apparaat",
 "Delete and reset?": "Wissen en resetten?",
 "This can't be undone. Your phone may ask for its password first.": "Dit kan niet ongedaan gemaakt worden. Je telefoon vraagt misschien eerst om zijn wachtwoord.",
-"Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw."
+"Not everything could be deleted, so the app lock stays on. Try again.": "Niet alles kon gewist worden, dus blijft de app-vergrendeling aan. Probeer opnieuw.",
+"CordCtrl {version} · VKNXWorks": "CordCtrl {version} · VKNXWorks",
+"Found a problem or have an idea? Open an issue on GitHub": "Een probleem gevonden of een idee? Open een issue op GitHub",
+"GNU General Public License v3.0": "GNU General Public License v3.0",
+"Report a bug": "Een fout melden",
+"Source code": "Broncode",
+"Support CordCtrl": "CordCtrl steunen"
 }

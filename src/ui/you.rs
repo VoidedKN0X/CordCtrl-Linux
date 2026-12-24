@@ -10,6 +10,11 @@ use crate::i18n::t;
 use crate::ui::widgets::{self, Group};
 use crate::ui::window::Window;
 
+const REPO_URL: &str = "https://github.com/VoidedKN0X/CordCtrl-Linux";
+const ISSUES_URL: &str = "https://github.com/VoidedKN0X/CordCtrl-Linux/issues";
+const LICENCE_URL: &str = "https://github.com/VoidedKN0X/CordCtrl-Linux/blob/main/LICENSE";
+const SPONSOR_URL: &str = "https://github.com/sponsors/VoidedKN0X";
+
 const STATUSES: [&str; 4] = ["online", "idle", "dnd", "invisible"];
 
 fn status_hint(s: &str) -> &'static str {
@@ -121,6 +126,32 @@ fn fill(win: &Window, body: &gtk::Box) {
     let w = win.clone();
     g.add(&widgets::button_row(t("Sign out"), None, Some("system-log-out-symbolic"), move || sign_out(&w)));
     body.append(&g.root);
+    about(win, body);
+}
+
+/// Reporting a bug, the source code, the licence, and supporting CordCtrl.
+fn about(win: &Window, body: &gtk::Box) {
+    let g = Group::new(Some(t("About")));
+    let w = win.clone();
+    g.add(&widgets::nav_row(t("Report a bug"), Some(t("Found a problem or have an idea? Open an issue on GitHub")), Some("cordctrl-bug-symbolic"), move || widgets::open_url(&w, ISSUES_URL)));
+    let w = win.clone();
+    g.add(&widgets::nav_row(t("Source code"), Some("github.com/VoidedKN0X/CordCtrl-Linux"), Some("cordctrl-code-symbolic"), move || widgets::open_url(&w, REPO_URL)));
+    let w = win.clone();
+    let lic = widgets::button_row(t("Licence"), Some(t("GNU General Public License v3.0")), Some("cordctrl-gavel-symbolic"), move || widgets::open_url(&w, LICENCE_URL));
+    lic.add_suffix(&gtk::Label::builder().label("GPL-3.0").css_classes(["dim-label"]).build());
+    g.add(&lic);
+    body.append(&g.root);
+    let foot = gtk::Box::new(gtk::Orientation::Vertical, 12);
+    foot.set_margin_top(18);
+    foot.set_margin_start(20);
+    foot.set_margin_end(20);
+    let b = gtk::Button::builder().child(&adw::ButtonContent::builder().icon_name("cordctrl-heart-symbolic").label(t("Support CordCtrl")).can_shrink(true).build()).css_classes(["cta"]).build();
+    let w = win.clone();
+    b.connect_clicked(move |_| widgets::open_url(&w, SPONSOR_URL));
+    foot.append(&b);
+    foot.append(&gtk::Label::builder().label("GOOGLE-FREE · TELEMETRY-FREE · ARM64").justify(gtk::Justification::Center).wrap(true).css_classes(["footer-badges"]).build());
+    foot.append(&gtk::Label::builder().label(crate::i18n::f("CordCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))])).css_classes(["dim-label", "caption"]).build());
+    body.append(&foot);
 }
 
 pub fn sign_out(win: &Window) {

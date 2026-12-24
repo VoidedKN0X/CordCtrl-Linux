@@ -394,5 +394,11 @@
 "Starts at login and stays connected for notifications. Off: no notifications while CordCtrl is closed": "Démarre à l'ouverture de session et reste connecté pour les notifications. Désactivé : aucune notification quand CordCtrl est fermé",
 "Delete and reset?": "Supprimer et réinitialiser ?",
 "This can't be undone. Your phone may ask for its password first.": "Cette action est irréversible. Votre téléphone demandera peut-être d'abord son mot de passe.",
-"Not everything could be deleted, so the app lock stays on. Try again.": "Tout n'a pas pu être supprimé : le verrouillage reste actif. Réessayez."
+"Not everything could be deleted, so the app lock stays on. Try again.": "Tout n'a pas pu être supprimé : le verrouillage reste actif. Réessayez.",
+"CordCtrl {version} · VKNXWorks": "CordCtrl {version} · VKNXWorks",
+"Found a problem or have an idea? Open an issue on GitHub": "Un problème ou une idée ? Ouvrez un ticket sur GitHub",
+"GNU General Public License v3.0": "GNU General Public License v3.0",
+"Report a bug": "Signaler un bug",
+"Source code": "Code source",
+"Support CordCtrl": "Soutenir CordCtrl"
 }

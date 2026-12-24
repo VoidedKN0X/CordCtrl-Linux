@@ -15,5 +15,9 @@
     <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-servers-symbolic.svg">icons/scalable/actions/cordctrl-servers-symbolic.svg</file>
     <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-stage-symbolic.svg">icons/scalable/actions/cordctrl-stage-symbolic.svg</file>
     <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-thread-symbolic.svg">icons/scalable/actions/cordctrl-thread-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-bug-symbolic.svg">icons/scalable/actions/cordctrl-bug-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-code-symbolic.svg">icons/scalable/actions/cordctrl-code-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-gavel-symbolic.svg">icons/scalable/actions/cordctrl-gavel-symbolic.svg</file>
+    <file preprocess="xml-stripblanks" alias="icons/scalable/actions/cordctrl-heart-symbolic.svg">icons/scalable/actions/cordctrl-heart-symbolic.svg</file>
   </gresource>
 </gresources>

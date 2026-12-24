@@ -260,3 +260,4 @@ button.card-button { padding: 0; background: none; border: none; box-shadow: non
 .viewer-count { color: var(--ctrl-muted); }
 /* Messages above the floating tab bar. */
 toastoverlay.above-bar > toast { margin-bottom: 76px; }
+.footer-badges { font-weight: 700; font-size: 0.75em; letter-spacing: 1.5px; color: var(--ctrl-muted); }

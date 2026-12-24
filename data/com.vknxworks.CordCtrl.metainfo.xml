@@ -13,15 +13,42 @@
   </developer>
   <description>
     <p>CordCtrl is a native Discord client: no Electron, and a web view only for Discord's own sign-in page and CAPTCHAs.</p>
+    <p xml:lang="nl">CordCtrl is een native Discord-client: geen Electron, en alleen een webweergave voor Discords eigen inlogpagina en captcha's.</p>
+    <p xml:lang="fr">CordCtrl est un client Discord natif : pas d'Electron, et une vue web uniquement pour la page de connexion et les captchas de Discord.</p>
+    <p xml:lang="de">CordCtrl ist ein nativer Discord-Client: kein Electron, und eine Webansicht nur für Discords eigene Anmeldeseite und Captchas.</p>
     <p>Discord's terms don't allow third-party clients, and accounts using them can (rarely) be flagged. CordCtrl behaves like Discord's own web app and never automates anything, but using it is at your own risk. CordCtrl is not made by or affiliated with Discord.</p>
+    <p xml:lang="nl">Discords voorwaarden staan clients van derden niet toe, en accounts die er een gebruiken kunnen (zelden) worden gemarkeerd. CordCtrl gedraagt zich als Discords eigen webapp en automatiseert niets, maar gebruik is op eigen risico. CordCtrl is niet gemaakt door of verbonden aan Discord.</p>
+    <p xml:lang="fr">Les conditions de Discord n'autorisent pas les clients tiers, et les comptes qui en utilisent peuvent (rarement) être signalés. CordCtrl se comporte comme l'app web de Discord et n'automatise rien, mais vous l'utilisez à vos risques. CordCtrl n'est ni créé par Discord ni affilié à Discord.</p>
+    <p xml:lang="de">Discords Bedingungen erlauben keine Clients von Dritten, und Konten, die einen nutzen, können (selten) auffallen. CordCtrl verhält sich wie Discords eigene Web-App und automatisiert nichts, aber die Nutzung geschieht auf eigenes Risiko. CordCtrl stammt nicht von Discord und ist nicht mit Discord verbunden.</p>
     <p>Written natively in Rust with GTK 4 and libadwaita for postmarketOS and other Linux phones with Phosh: no Android runtime, no emulation, no web view.</p>
+    <p xml:lang="nl">Rechtstreeks in Rust geschreven met GTK 4 en libadwaita, voor postmarketOS en andere Linux-telefoons met Phosh: geen Android-runtime, geen emulatie, geen webweergave.</p>
+    <p xml:lang="fr">Écrit nativement en Rust avec GTK 4 et libadwaita pour postmarketOS et les autres téléphones Linux avec Phosh : ni environnement Android, ni émulation, ni vue web.</p>
+    <p xml:lang="de">Nativ in Rust mit GTK 4 und libadwaita geschrieben, für postmarketOS und andere Linux-Telefone mit Phosh: keine Android-Laufzeit, keine Emulation, keine Webansicht.</p>
     <ul>
       <li>Servers, channels, DMs and group DMs</li>
+      <li xml:lang="nl">Servers, kanalen, privéberichten en groepsgesprekken</li>
+      <li xml:lang="fr">Serveurs, salons, messages privés et groupes</li>
+      <li xml:lang="de">Server, Kanäle, Direktnachrichten und Gruppen</li>
       <li>Messages with attachments, embeds and reactions</li>
+      <li xml:lang="nl">Berichten met bijlagen, insluitingen en reacties</li>
+      <li xml:lang="fr">Messages avec pièces jointes, intégrations et réactions</li>
+      <li xml:lang="de">Nachrichten mit Anhängen, Einbettungen und Reaktionen</li>
       <li>Slash commands, threads and forums</li>
+      <li xml:lang="nl">Slashcommando's, threads en forums</li>
+      <li xml:lang="fr">Commandes slash, fils et forums</li>
+      <li xml:lang="de">Slash-Befehle, Threads und Foren</li>
       <li>Member list and presence</li>
+      <li xml:lang="nl">Ledenlijst en aanwezigheid</li>
+      <li xml:lang="fr">Liste des membres et présence</li>
+      <li xml:lang="de">Mitgliederliste und Status</li>
       <li>Notifications, also with the window closed</li>
+      <li xml:lang="nl">Meldingen, ook met het venster dicht</li>
+      <li xml:lang="fr">Notifications, même fenêtre fermée</li>
+      <li xml:lang="de">Benachrichtigungen, auch bei geschlossenem Fenster</li>
       <li>App lock, in English, Dutch, French and German</li>
+      <li xml:lang="nl">App-vergrendeling, in het Engels, Nederlands, Frans en Duits</li>
+      <li xml:lang="fr">Verrouillage de l'app, en anglais, néerlandais, français et allemand</li>
+      <li xml:lang="de">App-Sperre, auf Englisch, Niederländisch, Französisch und Deutsch</li>
     </ul>
   </description>
   <launchable type="desktop-id">com.vknxworks.CordCtrl.desktop</launchable>

@@ -107,8 +107,8 @@ It installs in `/usr` with everything it needs, and updates with the rest of the
 
 ```
 sudo apk add gtk4.0 libadwaita gnome-keyring webkit2gtk-6.0 gst-plugins-good gst-libav
-tar xzf CordCtrl-Linux-1.0.0-aarch64-alpine.tar.gz
-cd CordCtrl-Linux-1.0.0-aarch64-alpine
+tar xzf CordCtrl-Linux-<version>-aarch64-alpine.tar.gz
+cd CordCtrl-Linux-<version>-aarch64-alpine
 sh install.sh            # sh install.sh --uninstall to remove
 ```
 
