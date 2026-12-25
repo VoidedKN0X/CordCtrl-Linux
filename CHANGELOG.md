@@ -4,6 +4,14 @@ What changed in each release of CordCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CordCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.13 (2026-12-25)
+
+videos and voice messages now pause while the app is locked or another app is in front, and nothing is marked as read there. A change the server answers by sending it on to another page or address (sending, deleting, a setting) is no longer counted as done; the app says so. A damaged settings or lock file is kept under another name and you are told once; the app lock stays on and covers open dialogs too. The keys of the PIN page no longer move when a message appears.
+
+**New:** haptic feedback in the same places as the Android version. It follows the phone's own feedback setting.
+
+Tested on a Fairphone 6 with made-up servers and messages: damaged files, a silent keyring, the PIN page, and updating from 1.0.12 with a PIN set. Changes that are sent on were only tried in automatic tests. Not tested: a real Discord account. The haptics were checked without anyone feeling them on the phone.
+
 ## v1.0.12 (2026-12-24)
 
 With large text the page no longer runs past the screen while the connection is being retried. Friends, opened from You, is now called Friends. A profile no longer opens with a text cursor in it. The app lock now uses the same time keeping as the other Ctrl apps.

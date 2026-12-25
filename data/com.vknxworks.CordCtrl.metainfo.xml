@@ -95,6 +95,13 @@
     <content_attribute id="social-info">mild</content_attribute>
   </content_rating>
   <releases>
+    <release version="1.0.13" date="2026-12-25">
+      <description>
+        <p>Videos and voice messages now pause while the app is locked or another app is in front, and nothing is marked as read there. A change the server answers by sending it on to another page or address (sending, deleting, a setting) is no longer counted as done; the app says so. A damaged settings or lock file is kept under another name and you are told once; the app lock stays on and covers open dialogs too. The keys of the PIN page no longer move when a message appears.</p>
+        <p>Haptic feedback in the same places as the Android version. It follows the phone's own feedback setting.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/CordCtrl-Linux/releases/tag/v1.0.13</url>
+    </release>
     <release version="1.0.12" date="2026-12-24">
       <description>
         <p>With large text the page no longer runs past the screen while the connection is being retried. Friends, opened from You, is now called Friends. A profile no longer opens with a text cursor in it. The app lock now uses the same time keeping as the other Ctrl apps.</p>
