@@ -276,6 +276,12 @@ fn history(base: &str) -> HashMap<u64, Vec<Value>> {
     general.push(msg(id(17), C_GENERAL, g, LOU, "", json!({ "type": 7 })));
     general.push(msg(id(18), C_GENERAL, g, ALEX, "<@1000000000000000001> can you check the new channel? @everyone", json!({ "mentions": [find_user(ME)], "mention_everyone": true, "thread": { "id": C_THREAD.to_string(), "type": 11, "name": "Planning", "parent_id": C_GENERAL.to_string(), "guild_id": G_MAIN.to_string(), "message_count": 2, "thread_metadata": { "archived": false, "locked": false, "auto_archive_duration": 1440 } } })));
     let mut map = HashMap::new();
+    // CORDMOCK_FILM=<file>: a video as the newest message.
+    if std::env::var("CORDMOCK_FILM").is_ok() {
+        general.push(msg(id(90), C_GENERAL, g, ALEX, "The river", json!({
+            "attachments": [{ "id": "8000000000000000090", "filename": "river.mp4", "size": 500000, "url": format!("{base}/cdn/attachments/1/2/river.mp4"), "proxy_url": format!("{base}/media/attachments/1/2/river.mp4"), "content_type": "video/mp4", "width": 640, "height": 360 }]
+        })));
+    }
     map.insert(C_GENERAL, general);
     map.insert(C_RANDOM, vec![msg(id(20), C_RANDOM, g, SAM, "random thoughts go here", json!({}))]);
     map.insert(C_NEWS, vec![msg(id(21), C_NEWS, g, ALEX, "**Rules**\n1. Be kind\n2. No spam", json!({}))]);
@@ -510,6 +516,9 @@ fn route(state: &Shared, base: &str, req: &Request) -> Response {
     st.requests.push((req.method.clone(), req.path.clone(), req.headers.clone()));
     // Files.
     if let Some(p) = req.path.strip_prefix("/cdn/").or_else(|| req.path.strip_prefix("/media/")) {
+        if let Some(film) = std::env::var("CORDMOCK_FILM").ok().filter(|_| p.ends_with("river.mp4")) {
+            return Response { status: 200, body: std::fs::read(film).unwrap_or_default(), ctype: "video/mp4", headers: vec![] };
+        }
         return Response { status: 200, body: picture(p), ctype: "image/png", headers: vec![] };
     }
     if req.path.starts_with("/upload/") {

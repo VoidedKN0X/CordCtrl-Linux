@@ -20,6 +20,8 @@ pub mod guild;
 pub mod home;
 pub mod inbox;
 pub mod cover;
+pub mod covered;
+pub mod quiet;
 pub mod lock;
 pub mod members;
 pub mod message;

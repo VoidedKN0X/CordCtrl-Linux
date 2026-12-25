@@ -62,6 +62,7 @@ fn unlocked(win: &Window) {
     away::here();
     crate::data::reset::cancel();
     cover::hide(win.widget());
+    crate::ui::window::report_state(win.widget());
     win.unlocked();
 }
 
@@ -362,6 +363,7 @@ pub fn lock_screen(win: &Window) {
     }
     watch_lockout(&p, normal.clone());
     cover::show(win.widget(), &gtk::ScrolledWindow::builder().child(&p.root).hscrollbar_policy(gtk::PolicyType::Never).build());
+    crate::ui::window::report_state(win.widget());
     p.root.grab_focus();
     // Offered straight away on every lock, once the window is on screen.
     if bio {

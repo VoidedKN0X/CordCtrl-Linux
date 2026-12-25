@@ -146,6 +146,7 @@ fn video_page(win: &Window, m: &Media) -> gtk::Widget {
         match crate::data::images::download(m2.url.clone(), m2.name.clone()).await {
             Ok(path) => {
                 let v = gtk::Video::builder().autoplay(true).loop_(m2.gif).hexpand(true).vexpand(true).build();
+                crate::ui::quiet::video(&v);
                 v.set_filename(Some(&path));
                 stack2.add_named(&v, Some("video"));
                 stack2.set_visible_child_name("video");

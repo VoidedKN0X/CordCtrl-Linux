@@ -25,9 +25,11 @@ thread_local! {
     static CURRENT: RefCell<Option<Window>> = const { RefCell::new(None) };
 }
 
-fn report_state(w: &adw::ApplicationWindow) {
+/// Tells the client whether you look at the app (a channel on screen is then read).
+pub fn report_state(w: &adw::ApplicationWindow) {
     if let Some(c) = Client::current() {
-        c.window_state(w.is_visible(), w.is_active());
+        // Behind the lock nothing is read.
+        c.window_state(w.is_visible(), w.is_active() && !crate::ui::cover::shown(w));
     }
 }
 

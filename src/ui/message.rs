@@ -220,6 +220,7 @@ fn audio(win: &Window, a: &Attachment) -> gtk::Widget {
                     let mf = gtk::MediaFile::for_filename(&path);
                     let controls = gtk::MediaControls::new(Some(&mf));
                     b.set_visible(false);
+                    crate::ui::quiet::sound(&controls);
                     col2.append(&controls);
                     mf.play();
                 }
