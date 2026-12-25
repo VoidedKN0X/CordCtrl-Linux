@@ -15,6 +15,7 @@ pub mod proto;
 pub mod ratelimit;
 pub mod remote_auth;
 pub mod rest;
+pub mod sent_on;
 pub mod snowflake;
 pub mod state;
 pub mod zlib;

@@ -11,6 +11,7 @@ use serde_json::Value;
 
 use super::Endpoints;
 use super::props::ClientInfo;
+use super::sent_on;
 use super::ratelimit::{self, Limiter};
 use super::snowflake::now_ms;
 
@@ -42,6 +43,8 @@ pub enum ApiError {
     Captcha,
     /// Too many retries after rate limits.
     RateLimited,
+    /// A change that would have gone on as a GET or to another server: its host ([sent_on]).
+    SentOn(String),
     Network(String),
     Decode(String),
 }
@@ -61,6 +64,7 @@ impl std::fmt::Display for ApiError {
             }
             ApiError::Captcha => f.write_str("the CAPTCHA wasn't solved"),
             ApiError::RateLimited => f.write_str("Discord is rate limiting: try again in a moment"),
+            ApiError::SentOn(host) => write!(f, "the change was sent on to another address ({host}), so it wasn't carried out"),
             ApiError::Network(e) => write!(f, "couldn't reach Discord ({e})"),
             ApiError::Decode(e) => write!(f, "Discord sent something unexpected ({e})"),
         }
@@ -97,6 +101,8 @@ pub enum Body {
 
 pub struct Rest {
     client: reqwest::Client,
+    /// For everything that isn't a GET; with the same cookies.
+    changes: reqwest::Client,
     pub ep: Endpoints,
     token: RwLock<String>,
     pub info: Arc<ClientInfo>,
@@ -129,15 +135,33 @@ pub fn timezone() -> String {
 
 impl Rest {
     pub fn new(ep: Endpoints, info: Arc<ClientInfo>, token: &str, locale: &str) -> Self {
-        let client = reqwest::Client::builder()
-            .cookie_store(true)
-            .connect_timeout(std::time::Duration::from_secs(15))
-            .timeout(std::time::Duration::from_secs(60))
-            .build()
-            .expect("http client");
+        let jar = Arc::new(reqwest::cookie::Jar::default());
+        let build = |policy| {
+            reqwest::Client::builder()
+                .cookie_provider(jar.clone())
+                .connect_timeout(std::time::Duration::from_secs(15))
+                .timeout(std::time::Duration::from_secs(60))
+                .redirect(policy)
+                .build()
+                .expect("http client")
+        };
+        let client = build(reqwest::redirect::Policy::default());
+        let changes = build(reqwest::redirect::Policy::custom(|a| {
+            let same = a.previous().first().is_some_and(|p| p.origin() == a.url().origin());
+            match sent_on::refuse(&a) {
+                Some(e) => a.error(e),
+                None if !same => {
+                    let host = a.url().host_str().unwrap_or("").to_string();
+                    a.error(sent_on::SentOn(host))
+                }
+                None if a.previous().len() > 5 => a.stop(),
+                None => a.follow(),
+            }
+        }));
         let web = ep.web.clone();
         Self {
             client,
+            changes,
             ep,
             token: RwLock::new(token.to_string()),
             info,
@@ -236,7 +260,8 @@ impl Rest {
                 }
                 tokio::time::sleep(std::time::Duration::from_millis(wait.min(60_000))).await;
             }
-            let mut b = self.headers(self.client.request(method.clone(), &url), true);
+            let http = if method == reqwest::Method::GET { &self.client } else { &self.changes };
+            let mut b = self.headers(http.request(method.clone(), &url), true);
             match &body {
                 Body::None => {}
                 Body::Json(v) => b = b.json(v),
@@ -255,7 +280,7 @@ impl Rest {
                     b = b.header("X-Captcha-Session-Id", s);
                 }
             }
-            let resp = b.send().await.map_err(|e| ApiError::Network(short(&e)))?;
+            let resp = b.send().await.map_err(|e| failed(&e))?;
             let status = resp.status().as_u16();
             let h = resp.headers();
             let hs = |k: &str| h.get(k).and_then(|v| v.to_str().ok()).map(str::to_string);
@@ -341,7 +366,7 @@ impl Rest {
     /// Uploads `data` to a cloud upload address (no Discord headers: it's the storage bucket).
     pub async fn put_upload(&self, url: &str, data: Vec<u8>) -> Result<()> {
         let r = self
-            .client
+            .changes
             .put(url)
             .header("User-Agent", &self.info.user_agent)
             .header("Content-Type", "application/octet-stream")
@@ -350,13 +375,18 @@ impl Rest {
             .timeout(std::time::Duration::from_secs(600))
             .send()
             .await
-            .map_err(|e| ApiError::Network(short(&e)))?;
+            .map_err(|e| failed(&e))?;
         let status = r.status().as_u16();
         if !(200..300).contains(&status) {
             return Err(ApiError::Http { status, code: 0, message: "upload failed".into() });
         }
         Ok(())
     }
+}
+
+/// Why sending failed.
+fn failed(e: &reqwest::Error) -> ApiError {
+    sent_on::host(e).map_or_else(|| ApiError::Network(short(e)), ApiError::SentOn)
 }
 
 /// A network error without addresses (they'd be long and carry signatures).
@@ -369,5 +399,45 @@ fn short(e: &reqwest::Error) -> String {
         "no connection".into()
     } else {
         text
+    }
+}
+
+#[cfg(test)]
+mod redirect_tests {
+    use super::*;
+
+    async fn send(base: &str, m: reqwest::Method) -> std::result::Result<(), String> {
+        let ep = Endpoints { api: base.to_string(), ..Default::default() };
+        let r = Rest::new(ep, Arc::new(ClientInfo::new("", "en-US", 1)), "t", "en-US");
+        r.request(m, "/old", Body::None).await.map(|_| ()).map_err(|e| e.to_string())
+    }
+
+    #[tokio::test]
+    async fn a_change_that_would_go_on_as_a_get_isnt_done() {
+        use reqwest::Method;
+        for status in [301, 302, 303] {
+            for m in [Method::DELETE, Method::POST, Method::PUT, Method::PATCH] {
+                let (base, seen) = sent_on::server(status, "/new", "{}");
+                let e = send(&base, m.clone()).await.unwrap_err();
+                assert!(e.contains("(127.0.0.1), so it wasn't carried out"), "{status} {m}: {e}");
+                // Sent once, and nothing went on.
+                let seen = seen.lock().unwrap();
+                assert!(seen.len() == 1 && seen[0].ends_with("/old"), "{seen:?}");
+            }
+        }
+        // With 307 and 308 the change itself goes on, and what is only read may always go on.
+        for (status, m) in [(307, Method::DELETE), (308, Method::POST), (302, Method::GET)] {
+            let (base, seen) = sent_on::server(status, "/new", "{}");
+            send(&base, m.clone()).await.unwrap();
+            let seen = seen.lock().unwrap();
+            assert!(seen.len() == 2 && seen[1] == format!("{m} /new"), "{seen:?}");
+        }
+        // To another server never, whatever the status.
+        for status in [301, 302, 303, 307, 308] {
+            let (other, there) = sent_on::server(200, "", "{}");
+            let (base, seen) = sent_on::server(status, &format!("{other}/new"), "{}");
+            assert!(send(&base, Method::POST).await.is_err());
+            assert!(seen.lock().unwrap().len() == 1 && there.lock().unwrap().is_empty());
+        }
     }
 }

@@ -14,6 +14,7 @@ pub fn humanize(err: &anyhow::Error) -> String {
                 ApiError::Unauthorized => t("Discord signed you out. Sign in again.").into(),
                 ApiError::Captcha => t("Discord wanted a CAPTCHA solved first.").into(),
                 ApiError::RateLimited => t("Discord asks to slow down: try again in a moment.").into(),
+                ApiError::SentOn(host) => f("The server sent this change on to another address ({host}), so it wasn't carried out.", &[("host", host)]),
                 ApiError::Network(_) => t("Can't reach Discord - check your connection").into(),
                 ApiError::Decode(_) => t("Discord sent something unexpected").into(),
                 ApiError::Http { status, code, message } => match (*status, *code) {

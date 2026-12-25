@@ -82,6 +82,7 @@ pub fn finish() {
         FAILED.store(true, Ordering::SeqCst);
         return;
     }
+    crate::intact::forget(&dir());
     test_kill("unlocked");
     let _ = std::fs::remove_file(dir().join(MARKER));
     sync_dir(&dir());

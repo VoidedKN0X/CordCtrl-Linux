@@ -564,7 +564,7 @@ pub fn emoji_widget(e: &Emoji, size: i32) -> gtk::Widget {
 pub fn toggle_reaction(win: &Window, channel: Id, message: Id, emoji: &Emoji, add: bool) {
     let Some(c) = Client::current() else { return };
     let (w, e) = (win.clone(), emoji.clone());
-    widgets::haptic("button-pressed");
+    widgets::haptic(crate::haptic::TOUCH);
     crate::rt::spawn_local(async move {
         if let Err(err) = c.call(move |r| async move { r.react(channel, message, &e, add).await }).await {
             w.toast(&crate::ui::util::humanize(&err));
@@ -592,6 +592,7 @@ fn reactions(win: &Window, m: &Message, col: &gtk::Box) {
         let lp = gtk::GestureLongPress::new();
         let (w, ch, id, e) = (win.clone(), m.channel_id, m.id, r.emoji.clone());
         lp.connect_pressed(move |g, _, _| {
+            crate::haptic::haptic(crate::app_id(), crate::haptic::FIRM);
             g.set_state(gtk::EventSequenceState::Claimed);
             crate::ui::actions::who_reacted(&w, ch, id, &e);
         });
@@ -749,8 +750,8 @@ pub fn build(win: &Window, guild: Option<Id>, m: &Message, grouped: bool, failed
     let nonce = m.nonce_str();
     let (w2, ch2, nonce2) = (w.clone(), ch, nonce.clone());
     lp.connect_pressed(move |g, _, _| {
+        crate::haptic::haptic(crate::app_id(), crate::haptic::FIRM);
         g.set_state(gtk::EventSequenceState::Claimed);
-        widgets::haptic("button-pressed");
         if id == 0 {
             crate::ui::chat::pending_menu(&w2, ch2, nonce2.clone().unwrap_or_default());
         } else {
