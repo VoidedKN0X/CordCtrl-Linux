@@ -350,6 +350,7 @@ impl Client {
         }
         account::forget();
         notify::withdraw_all();
+        notify::forget_token();
         notify::sync_autostart();
         CURRENT.with(|c| c.replace(None));
         if let Some(w) = crate::ui::window::Window::current() {
@@ -373,6 +374,7 @@ impl Client {
         self.stop();
         account::forget();
         notify::withdraw_all();
+        notify::forget_token();
         crate::data::images::clear();
         prefs::update(|p| p.user_agent.clear());
         notify::sync_autostart();

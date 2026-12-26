@@ -106,6 +106,7 @@ fn empty(dir: &Path, keep: &[&str]) -> bool {
 
 /// The sign-in and the pictures. The settings stay.
 fn erase() -> bool {
+    super::notify::forget_token();
     empty(&prefs::cache_dir(), &[])
 }
 

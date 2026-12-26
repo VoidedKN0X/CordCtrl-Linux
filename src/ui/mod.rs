@@ -57,6 +57,12 @@ fn id(s: &str) -> Option<Id> {
 /// "actions/<channel>/<message>", "viewer/<channel>/<message>", "commands/<channel>", "you",
 /// "status", "friends", "settings", "app-lock", "signin", "signin-web", "signin-qr".
 pub fn open_target(win: &Window, target: &str) {
+    if lock::opens_later(target) {
+        return;
+    }
+    if let Some(l) = target.strip_prefix("link/") {
+        return open_link(win, l);
+    }
     let parts: Vec<&str> = target.split('/').collect();
     let a1 = parts.get(1).and_then(|s| id(s));
     let a2 = parts.get(2).and_then(|s| id(s));
@@ -151,6 +157,9 @@ pub fn open_target(win: &Window, target: &str) {
 
 /// Opens a Discord link (discord.com/channels/…, discord:// links); others go to the browser.
 pub fn open_link(win: &Window, link: &str) {
+    if lock::opens_later(&format!("link/{link}")) {
+        return;
+    }
     let path = link
         .strip_prefix("https://discord.com")
         .or_else(|| link.strip_prefix("https://ptb.discord.com"))

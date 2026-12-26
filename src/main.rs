@@ -125,10 +125,10 @@ fn main() -> gtk::glib::ExitCode {
             }
         });
         app.add_action(&open);
-        // "Mark as read" on a notification.
+        // "Mark as read" on a notification (only CordCtrl's own ones: they carry its token).
         let read = gio::SimpleAction::new("mark-read", Some(gtk::glib::VariantTy::STRING));
         read.connect_activate(move |_, v| {
-            if let Some(id) = v.and_then(|v| v.str().and_then(|s| s.parse::<u64>().ok())) {
+            if let Some(id) = v.and_then(|v| v.str().and_then(data::notify::from_button)) {
                 if let Some(c) = client::Client::current() {
                     c.ack(id, true);
                 }
