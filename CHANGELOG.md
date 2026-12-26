@@ -4,6 +4,10 @@ What changed in each release of CordCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CordCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.14 (2026-12-26)
+
+A message you were typing no longer disappears when you leave the chat: the text, and the message you were replying to, are there again when you come back, also after the app lock. An edit that couldn't be sent keeps its text. The text is only kept while CordCtrl runs, not on the phone's storage. The text field stays active after you tap Send. CordCtrl says so when a setting can't be saved, for example because the storage is full. The PIN pages opened from Settings have a back button, and turning on fingerprint unlock asks for your PIN first. A chat or page that another program asks for while CordCtrl is locked waits until you unlock it, and only the last one asked for opens. Only CordCtrl's own notifications can mark a channel as read; "Mark as read" on notifications from before this update does nothing. Tried on the phone with made-up data and a stand-in server: all of the above, and the update from 1.0.13 with a PIN. The fingerprint part was tried with a stand-in reader, not with a real finger. Kept texts after switching accounts were only checked by automatic tests; "Mark as read" after a restart, after signing out and after \"Forgot PIN?\" was not tried.
+
 ## v1.0.13 (2026-12-25)
 
 videos and voice messages now pause while the app is locked or another app is in front, and nothing is marked as read there. A change the server answers by sending it on to another page or address (sending, deleting, a setting) is no longer counted as done; the app says so. A damaged settings or lock file is kept under another name and you are told once; the app lock stays on and covers open dialogs too. The keys of the PIN page no longer move when a message appears.
