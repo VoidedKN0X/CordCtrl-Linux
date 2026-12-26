@@ -77,6 +77,9 @@ app itself, no Electron: the web view is only used for Discord's own sign-in pag
   messages, 24-hour clock, pictures always / not on mobile data / on tap, link previews on/off,
   Enter sends, settings backup and restore (JSON), You page, default app for `discord://` links,
   English, Dutch, French and German.
+- **Short vibrations** when you switch tabs, flip a switch, react to a message or type your PIN; a
+  firmer one when you hold a message and after a wrong PIN. They follow the phone's own feedback
+  setting (feedbackd): on silent nothing vibrates. The app has no switch of its own for them.
 
 ## How it talks to Discord
 
