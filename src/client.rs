@@ -375,6 +375,7 @@ impl Client {
         account::forget();
         notify::withdraw_all();
         notify::forget_token();
+        crate::ui::composer::forget_drafts();
         crate::data::images::clear();
         prefs::update(|p| p.user_agent.clear());
         notify::sync_autostart();

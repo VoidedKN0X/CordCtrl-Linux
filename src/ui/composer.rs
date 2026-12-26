@@ -4,7 +4,8 @@
 //! editing your last messages, and suggestions while you type: @people, roles, @everyone/@here,
 //! #channels, :emoji: and /commands. Typing is announced to the channel as you type.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 use std::rc::Rc;
 
 use adw::prelude::*;
@@ -20,6 +21,10 @@ use crate::ui::window::Window;
 
 #[derive(Default)]
 struct State {
+    text: String,
+    /// What the bar above the field says, with a reply or an edit; and whether it has the @ button, and its state.
+    bar: String,
+    ping: Option<bool>,
     reply: Option<ReplyTo>,
     editing: Option<Id>,
     files: Vec<Upload>,
@@ -28,6 +33,49 @@ struct State {
     silent: bool,
     commands: Option<Rc<Vec<(Command, String)>>>,
     cooldown_until: u64,
+    /// Edits Discord didn't take while something else was being written: "Edit" on that message has them again.
+    failed: HashMap<Id, (String, Vec<(String, String)>)>,
+}
+
+impl State {
+    /// The field says `text` now. One that only shows nothing because you can't write here (`open` false) leaves
+    /// what was kept alone.
+    fn typed(&mut self, text: String, open: bool) {
+        if open {
+            self.text = text;
+        }
+    }
+
+    /// Discord didn't take the edit of `id`. True: it is what's being written again. False: something else is by
+    /// now, and it waits for "Edit" on that message.
+    fn edit_failed(&mut self, id: Id, text: String, tokens: Vec<(String, String)>) -> bool {
+        if !self.text.is_empty() || !self.files.is_empty() || self.reply.is_some() || self.editing.is_some() {
+            self.failed.insert(id, (text, tokens));
+            return false;
+        }
+        (self.text, self.tokens, self.editing) = (text, tokens, Some(id));
+        (self.bar, self.ping) = (t("Editing message").into(), None);
+        true
+    }
+}
+
+thread_local! {
+    /// What is being written per account and channel, kept while CordCtrl runs: leaving a chat for a profile keeps
+    /// your text.
+    static DRAFTS: RefCell<HashMap<(Id, Id), Rc<RefCell<State>>>> = RefCell::new(HashMap::new());
+}
+
+/// `me` 0: not known yet whose it is, so nothing is shown and nothing is kept.
+fn draft(me: Id, channel: Id) -> Rc<RefCell<State>> {
+    if me == 0 {
+        return Rc::default();
+    }
+    DRAFTS.with(|d| d.borrow_mut().entry((me, channel)).or_default().clone())
+}
+
+/// Signed out, or everything is erased.
+pub fn forget_drafts() {
+    DRAFTS.with(|d| d.borrow_mut().clear());
 }
 
 pub struct Composer {
@@ -39,7 +87,9 @@ pub struct Composer {
     files_box: gtk::Box,
     suggest: gtk::ListBox,
     suggest_rev: gtk::Revealer,
-    state: RefCell<State>,
+    state: Rc<RefCell<State>>,
+    /// False: you can't write here.
+    open: Cell<bool>,
     channel: Id,
     guild: Option<Id>,
     win: Window,
@@ -104,7 +154,8 @@ impl Composer {
         let emoji = gtk::Button::builder().icon_name("face-smile-symbolic").tooltip_text(t("Emoji")).css_classes(["flat", "composer-emoji"]).valign(gtk::Align::End).build();
         field.append(&emoji);
         line.append(&field);
-        let send = gtk::Button::builder().icon_name("cordctrl-send-symbolic").tooltip_text(t("Send")).css_classes(["composer-send"]).valign(gtk::Align::End).build();
+        // (Sending leaves the text field focused, for the next message.)
+        let send = gtk::Button::builder().focus_on_click(false).icon_name("cordctrl-send-symbolic").tooltip_text(t("Send")).css_classes(["composer-send"]).valign(gtk::Align::End).build();
         line.append(&send);
         root.append(&line);
         let me = Rc::new(Composer {
@@ -116,20 +167,34 @@ impl Composer {
             files_box,
             suggest,
             suggest_rev,
-            state: RefCell::new(State::default()),
+            state: draft(c.as_ref().map_or(0, |c| c.me()), channel),
+            open: Cell::new(true),
             channel,
             guild,
             win: win.clone(),
             on_sent: RefCell::new(None),
         });
-        // Placeholder, typing, suggestions.
+        // What was being written here (before anything listens: nobody is told that you're typing).
         let buf = view.buffer();
+        me.state.borrow_mut().commands = None;
+        me.show_draft();
+        ph.set_visible(buf.char_count() == 0);
+        me.show_files();
+        {
+            let state = me.state.clone();
+            me.mention_toggle.connect_toggled(move |b| {
+                let mut s = state.borrow_mut();
+                s.ping = s.ping.map(|_| b.is_active());
+            });
+        }
+        // Placeholder, typing, suggestions.
         {
             let (ph, weak) = (ph.clone(), Rc::downgrade(&me));
             buf.connect_changed(move |b| {
                 let empty = b.char_count() == 0;
                 ph.set_visible(empty);
                 let Some(me) = weak.upgrade() else { return };
+                me.state.borrow_mut().typed(text_of(b), me.open.get());
                 if !empty && me.state.borrow().editing.is_none() {
                     if let Some(c) = Client::current() {
                         c.typing(me.channel);
@@ -225,7 +290,11 @@ impl Composer {
         if !can {
             self.view.set_sensitive(false);
             send.set_sensitive(false);
+            // (Shown empty; a kept text stays for when you can write here.)
+            self.open.set(false);
             self.view.buffer().set_text("");
+            self.bar.set_visible(false);
+            self.files_box.set_visible(false);
             self.view.set_tooltip_text(Some(if archived { t("This thread is archived.") } else { t("You can't send messages here.") }));
             self.root.add_css_class("read-only");
         }
@@ -238,6 +307,19 @@ impl Composer {
         }
     }
 
+    /// Text and bar as they were kept.
+    fn show_draft(&self) {
+        let (text, bar, on, ping) = {
+            let s = self.state.borrow();
+            (s.text.clone(), s.bar.clone(), s.reply.is_some() || s.editing.is_some(), s.ping)
+        };
+        self.view.buffer().set_text(&text);
+        self.bar.set_visible(on);
+        self.bar_label.set_label(&bar);
+        self.mention_toggle.set_visible(ping.is_some());
+        self.mention_toggle.set_active(ping.unwrap_or(true));
+    }
+
     pub fn focus(&self) {
         self.view.grab_focus();
     }
@@ -247,8 +329,14 @@ impl Composer {
         let name = crate::ui::widgets::name_of(self.guild, m.author.id);
         let mine = Client::current().is_some_and(|c| c.me() == m.author.id);
         self.state.borrow_mut().reply = Some(ReplyTo { message_id: m.id, channel_id: m.channel_id, guild_id: self.guild, mention: !mine });
-        self.state.borrow_mut().editing = None;
-        self.bar_label.set_label(&f("Replying to {a0}", &[("a0", &name)]));
+        let bar = f("Replying to {a0}", &[("a0", &name)]);
+        self.bar_label.set_label(&bar);
+        {
+            let mut s = self.state.borrow_mut();
+            s.editing = None;
+            s.bar = bar;
+            s.ping = (!mine).then_some(true);
+        }
         self.mention_toggle.set_visible(!mine);
         self.mention_toggle.set_active(true);
         self.bar.set_visible(true);
@@ -258,11 +346,19 @@ impl Composer {
     /// Edit your message `m` here.
     pub fn edit(&self, m: &Message) {
         self.state.borrow_mut().editing = Some(m.id);
-        self.state.borrow_mut().reply = None;
         self.bar_label.set_label(t("Editing message"));
+        {
+            let mut s = self.state.borrow_mut();
+            s.reply = None;
+            s.bar = t("Editing message").into();
+            s.ping = None;
+        }
         self.mention_toggle.set_visible(false);
         self.bar.set_visible(true);
-        self.view.buffer().set_text(&m.content);
+        let failed = self.state.borrow_mut().failed.remove(&m.id);
+        let (text, tokens) = failed.unwrap_or_else(|| (m.content.clone(), vec![]));
+        self.view.buffer().set_text(&text);
+        self.state.borrow_mut().tokens.extend(tokens);
         self.focus();
     }
 
@@ -407,6 +503,7 @@ impl Composer {
                 r
             }), s.editing, s.silent)
         };
+        let (shown, tokens) = (text_of(&self.view.buffer()), self.state.borrow().tokens.clone());
         self.view.buffer().set_text("");
         self.files_box.set_visible(false);
         widgets::clear(&self.files_box);
@@ -424,9 +521,18 @@ impl Composer {
         let ch = self.channel;
         let w = self.win.clone();
         if let Some(id) = editing {
+            let (state, me) = (self.state.clone(), Rc::downgrade(self));
             crate::rt::spawn_local(async move {
                 if let Err(e) = c.call(move |r| async move { r.edit(ch, id, &text).await }).await {
-                    w.toast(&crate::ui::util::humanize(&e));
+                    let e = crate::ui::util::humanize(&e);
+                    if state.borrow_mut().edit_failed(id, shown, tokens) {
+                        w.toast(&e);
+                        if let Some(me) = me.upgrade().filter(|me| me.open.get()) {
+                            me.show_draft();
+                        }
+                    } else {
+                        w.toast(&format!("{e} {}", t("Your edit is kept: choose Edit on that message again.")));
+                    }
                 }
             });
             return;
@@ -686,4 +792,51 @@ impl Composer {
 /// Channels where only threads can be posted can't have a composer.
 pub fn has_composer(kind: u8) -> bool {
     !matches!(kind, channel_type::FORUM | channel_type::MEDIA | channel_type::CATEGORY)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_draft_is_one_accounts_and_one_channels() {
+        draft(1, 7).borrow_mut().text = "half a message".into();
+        draft(1, 7).borrow_mut().editing = Some(70);
+        assert_eq!(draft(1, 7).borrow().text, "half a message");
+        // Another account in the same channel, and another channel, see nothing of it.
+        for other in [draft(2, 7), draft(1, 8), draft(0, 7)] {
+            let s = other.borrow();
+            assert!(s.text.is_empty() && s.editing.is_none() && s.reply.is_none());
+        }
+        // Whose it is isn't known yet: not kept.
+        draft(0, 7).borrow_mut().text = "nobody's".into();
+        assert!(draft(0, 7).borrow().text.is_empty());
+        // The first account again: still there. Signed out: gone.
+        assert_eq!(draft(1, 7).borrow().editing, Some(70));
+        forget_drafts();
+        assert!(draft(1, 7).borrow().text.is_empty());
+    }
+
+    #[test]
+    fn a_field_you_cannot_write_in_leaves_the_draft() {
+        let mut s = State::default();
+        s.typed("half a message".into(), true);
+        s.typed(String::new(), false);
+        assert_eq!(s.text, "half a message");
+        s.typed(String::new(), true);
+        assert!(s.text.is_empty());
+    }
+
+    #[test]
+    fn an_edit_that_fails_is_kept() {
+        let tokens = vec![("@Sam".to_string(), "<@5>".to_string())];
+        let mut s = State::default();
+        assert!(s.edit_failed(70, "hello @Sam".into(), tokens.clone()));
+        assert_eq!((s.text.as_str(), s.editing, s.tokens.len()), ("hello @Sam", Some(70), 1));
+        // Something else is being written by now: that stays, and the edit waits for its message.
+        let mut s = State { text: "new".into(), ..Default::default() };
+        assert!(!s.edit_failed(70, "hello @Sam".into(), tokens.clone()));
+        assert_eq!((s.text.as_str(), s.editing), ("new", None));
+        assert_eq!(s.failed.remove(&70), Some(("hello @Sam".to_string(), tokens)));
+    }
 }

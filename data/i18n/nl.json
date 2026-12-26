@@ -423,5 +423,7 @@
 "What couldn't be read was not deleted.": "Wat niet gelezen kon worden, is niet verwijderd.",
 "App lock: what it saved was damaged, so the lock is off now. Set a PIN again, and sign in again where the app asks for it.": "App-vergrendeling: wat ervan was opgeslagen, was beschadigd, dus de vergrendeling staat nu uit. Stel opnieuw een pincode in, en meld je opnieuw aan waar de app erom vraagt.",
 "Settings: some are back to what they were at the start. Check them.": "Instellingen: sommige staan weer zoals in het begin. Kijk ze na.",
-"The server sent this change on to another address ({host}), so it wasn't carried out.": "De server stuurde deze wijziging door naar een ander adres ({host}), dus ze is niet uitgevoerd."
+"The server sent this change on to another address ({host}), so it wasn't carried out.": "De server stuurde deze wijziging door naar een ander adres ({host}), dus ze is niet uitgevoerd.",
+"This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
+"Your edit is kept: choose Edit on that message again.": "Je bewerking is bewaard: kies opnieuw Bewerken bij dat bericht."
 }

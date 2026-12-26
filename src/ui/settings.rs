@@ -172,11 +172,13 @@ fn backup_restore(win: &Window) {
         let Ok(file) = r else { return };
         let w = w.clone();
         file.load_contents_async(gtk::gio::Cancellable::NONE, move |r| match r.map_err(anyhow::Error::from).and_then(|(b, _)| prefs::import(&String::from_utf8_lossy(&b))) {
-            Ok(p) => {
+            Ok((p, saved)) => {
                 crate::theme::apply(&p.theme);
                 crate::theme::set_options(p.wallpaper_colour, p.reduce_transparency);
                 crate::data::notify::sync_autostart();
-                w.toast(t("Settings restored"));
+                if saved {
+                    w.toast(t("Settings restored"));
+                }
                 w.pop();
             }
             Err(e) => w.toast(&e.to_string()),

@@ -408,5 +408,7 @@
 "What couldn't be read was not deleted.": "Was nicht gelesen werden konnte, wurde nicht gelöscht.",
 "App lock: what it saved was damaged, so the lock is off now. Set a PIN again, and sign in again where the app asks for it.": "App-Sperre: Was sie gespeichert hatte, war beschädigt, deshalb ist die Sperre jetzt aus. Lege wieder eine PIN fest und melde dich erneut an, wo die App danach fragt.",
 "Settings: some are back to what they were at the start. Check them.": "Einstellungen: Einige sind wieder wie am Anfang. Prüfe sie.",
-"The server sent this change on to another address ({host}), so it wasn't carried out.": "Der Server hat diese Änderung an eine andere Adresse ({host}) weitergeleitet, deshalb wurde sie nicht ausgeführt."
+"The server sent this change on to another address ({host}), so it wasn't carried out.": "Der Server hat diese Änderung an eine andere Adresse ({host}) weitergeleitet, deshalb wurde sie nicht ausgeführt.",
+"This couldn't be saved. Is this phone's storage full?": "Das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
+"Your edit is kept: choose Edit on that message again.": "Deine Bearbeitung bleibt erhalten: Wähle bei dieser Nachricht erneut Bearbeiten."
 }

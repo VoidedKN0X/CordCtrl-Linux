@@ -117,11 +117,11 @@ pub fn load() -> Prefs {
     p
 }
 
-pub fn save(p: &Prefs) {
-    if let Ok(j) = serde_json::to_vec_pretty(p) {
-        let _ = crate::intact::write(&path(), &j);
-    }
+/// False: it couldn't be saved, which is said (saved.rs).
+pub fn save(p: &Prefs) -> bool {
+    let ok = crate::saved::json(p, |b| crate::intact::write(&path(), b));
     let _ = CACHE.try_with(|c| c.replace(Some(p.clone())));
+    ok
 }
 
 pub fn update(f: impl FnOnce(&mut Prefs)) -> Prefs {
@@ -140,8 +140,8 @@ pub fn export() -> String {
     serde_json::to_string_pretty(&serde_json::json!({ "app": "CordCtrl", "version": 1, "settings": p })).unwrap_or_default()
 }
 
-/// Restores a settings backup; returns the settings now in use.
-pub fn import(json: &str) -> anyhow::Result<Prefs> {
+/// Restores a settings backup; returns the settings now in use, and whether they were saved.
+pub fn import(json: &str) -> anyhow::Result<(Prefs, bool)> {
     let v: serde_json::Value = serde_json::from_str(json)?;
     if v.get("app").and_then(|a| a.as_str()) != Some("CordCtrl") {
         anyhow::bail!("{}", crate::i18n::t("This isn't a CordCtrl settings backup."));
@@ -151,6 +151,6 @@ pub fn import(json: &str) -> anyhow::Result<Prefs> {
     p.user_agent = cur.user_agent;
     p.build_number = cur.build_number;
     p.build_checked = cur.build_checked;
-    save(&p);
-    Ok(p)
+    let ok = save(&p);
+    Ok((p, ok))
 }

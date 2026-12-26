@@ -196,6 +196,15 @@ impl Window {
             self.0.nav.replace(&[crate::ui::signin::welcome(self)]);
         }
         tell_unreadable(self.widget());
+        let me = self.clone();
+        crate::saved::on_failure(move || {
+            let now = me.widget().is_visible() && !(crate::data::lock::enabled() && !crate::data::lock::is_open());
+            if now {
+                me.toast(crate::i18n::t("This couldn't be saved. Is this phone's storage full?"));
+            }
+            now
+        });
+        crate::saved::later();
         if let Some(p) = crate::test_env("CORDCTRL_PAGE") {
             let w = self.clone();
             gtk::glib::timeout_add_local_once(std::time::Duration::from_millis(900), move || {
