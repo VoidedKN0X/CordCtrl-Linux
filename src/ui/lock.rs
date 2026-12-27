@@ -766,9 +766,20 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                                 if crate::data::account::silent() {
                                     return false;
                                 }
-                                // (Couldn't be sealed: the lock goes again, unless the keyring may hold the
-                                // token sealed with it. Then it stays, with this PIN.)
-                                lock::set_up(&pin) && (crate::data::account::rewrap(false) || !(crate::data::account::without_lock() && lock::disable()))
+                                // (Setting it up counts as one lock itself.)
+                                let at = lock::locks() + 1;
+                                if !lock::set_up(&pin) {
+                                    return false;
+                                }
+                                // Test hook: CTRL_TEST_SLOW_SEAL=6 waits that many seconds before the sign-in is sealed.
+                                #[cfg(feature = "testhooks")]
+                                if let Some(s) = std::env::var("CTRL_TEST_SLOW_SEAL").ok().and_then(|v| v.parse().ok()) {
+                                    std::thread::sleep(std::time::Duration::from_secs(s));
+                                }
+                                // Couldn't be sealed: the lock goes again, unless the keyring may hold the
+                                // token sealed with it. Then it stays, with this PIN, and so it does when
+                                // CordCtrl was locked in between: the next unlock seals the token.
+                                crate::data::account::rewrap(false) || !(crate::data::account::without_lock() && lock::disable_since(at))
                             })
                             .await
                             .unwrap_or(false)
