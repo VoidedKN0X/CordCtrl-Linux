@@ -18,6 +18,8 @@ struct Inner {
     win: adw::ApplicationWindow,
     nav: adw::NavigationView,
     toasts: adw::ToastOverlay,
+    /// The last message shown.
+    said: RefCell<Option<(String, adw::Toast)>>,
     tabs: RefCell<Option<adw::ViewStack>>,
 }
 
@@ -65,7 +67,7 @@ impl Window {
         });
         win.connect_visible_notify(report_state);
         crate::ui::release::watch(&win, &nav);
-        let this = Self(Rc::new(Inner { win, nav, toasts, tabs: RefCell::new(None) }));
+        let this = Self(Rc::new(Inner { win, nav, toasts, said: RefCell::default(), tabs: RefCell::new(None) }));
         CURRENT.with(|c| c.replace(Some(this.clone())));
         this
     }
@@ -90,9 +92,9 @@ impl Window {
     pub fn pop(&self) {
         self.0.nav.pop();
     }
-    /// Messages sit above the floating tab bar while the tabs show, not on it.
+    /// Messages sit above the floating tab bar while the tabs show, and in a chat above the field where you write, not on it.
     fn lift_toasts(&self) {
-        if self.0.nav.visible_page().and_then(|p| p.tag()).is_some_and(|t| t == "home") {
+        if self.0.nav.visible_page().and_then(|p| p.tag()).is_some_and(|t| t == "home" || t.starts_with("chat-")) {
             self.0.toasts.add_css_class("above-bar");
         } else {
             self.0.toasts.remove_css_class("above-bar");
@@ -108,6 +110,10 @@ impl Window {
         toast.set_custom_title(Some(&label));
         toast.set_timeout(4);
         self.lift_toasts();
+        // The same message again: once, or they wait for each other for as long as there are.
+        if let Some((_, old)) = self.0.said.replace(Some((t.to_string(), toast.clone()))).filter(|(s, _)| s == t) {
+            old.dismiss();
+        }
         self.0.toasts.add_toast(toast);
     }
     pub fn set_tabs(&self, s: Option<adw::ViewStack>) {
