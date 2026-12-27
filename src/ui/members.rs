@@ -94,9 +94,10 @@ pub fn open(win: &Window, channel: Id) {
     let pages = Rc::new(Cell::new(1u32));
     c.member_list_pages(list_channel, 1);
     let (w, b) = (win.clone(), body.clone());
+    let refill = widgets::gently(Rc::new(move || fill(&w, guild, &b)));
     c.subscribe(&body, move |u| {
         if matches!(u, Up::Change(Change::MemberList(g)) if *g == guild) {
-            fill(&w, guild, &b);
+            refill();
         }
     });
     // Near the end: the next 100.

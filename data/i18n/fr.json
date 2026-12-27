@@ -425,5 +425,9 @@
 "Settings: some are back to what they were at the start. Check them.": "Paramètres : certains sont revenus à leur valeur de départ. Vérifiez-les.",
 "The server sent this change on to another address ({host}), so it wasn't carried out.": "Le serveur a renvoyé cette modification vers une autre adresse ({host}), elle n'a donc pas été effectuée.",
 "This couldn't be saved. Is this phone's storage full?": "Cela n'a pas pu être enregistré. Le stockage de ce téléphone est-il plein ?",
-"Your edit is kept: choose Edit on that message again.": "Ta modification est conservée : choisis à nouveau Modifier sur ce message."
+"Your edit is kept: choose Edit on that message again.": "Ta modification est conservée : choisis à nouveau Modifier sur ce message.",
+"This sign-in can't be read any more. Sign in again.": "Cette connexion ne peut plus être lue. Reconnectez-vous.",
+"Maybe sent": "Peut-être envoyé",
+"Discord didn't answer, so it isn't known whether this was sent. Look in the chat first. Long-press to retry or delete.": "Discord n'a pas répondu, on ne sait donc pas si le message est parti. Regardez d'abord dans la discussion. Appuyez longuement pour réessayer ou supprimer.",
+"Not known if it was done: no answer. Check before you repeat it.": "On ignore si c'est fait : pas de réponse. Vérifiez d'abord."
 }

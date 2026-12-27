@@ -3,6 +3,7 @@ pub mod away;
 pub mod account;
 pub mod emoji;
 pub mod images;
+pub mod fprint;
 pub mod guard;
 #[cfg(test)]
 pub mod fake_keyring;

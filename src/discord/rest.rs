@@ -46,6 +46,8 @@ pub enum ApiError {
     /// A change that would have gone on as a GET or to another server: its host ([sent_on]).
     SentOn(String),
     Network(String),
+    /// A change went out and no answer came: Discord may have carried it out.
+    NoAnswer,
     Decode(String),
 }
 
@@ -66,6 +68,7 @@ impl std::fmt::Display for ApiError {
             ApiError::RateLimited => f.write_str("Discord is rate limiting: try again in a moment"),
             ApiError::SentOn(host) => write!(f, "the change was sent on to another address ({host}), so it wasn't carried out"),
             ApiError::Network(e) => write!(f, "couldn't reach Discord ({e})"),
+            ApiError::NoAnswer => f.write_str("no answer"),
             ApiError::Decode(e) => write!(f, "Discord sent something unexpected ({e})"),
         }
     }
@@ -280,7 +283,12 @@ impl Rest {
                     b = b.header("X-Captcha-Session-Id", s);
                 }
             }
-            let resp = b.send().await.map_err(|e| failed(&e))?;
+            let change = method != reqwest::Method::GET && may_be_done(path);
+            let resp = b.send().await.map_err(|e| match failed(&e) {
+                // (No connection at all: it never left.)
+                ApiError::Network(_) if change && !e.is_connect() && !e.is_builder() => ApiError::NoAnswer,
+                why => why,
+            })?;
             let status = resp.status().as_u16();
             let h = resp.headers();
             let hs = |k: &str| h.get(k).and_then(|v| v.to_str().ok()).map(str::to_string);
@@ -293,7 +301,7 @@ impl Rest {
                 retry_after: hs("retry-after").and_then(|v| v.parse().ok()),
                 global: hs("x-ratelimit-global").is_some_and(|v| v == "true"),
             };
-            let bytes = resp.bytes().await.map_err(|e| ApiError::Network(short(&e)))?;
+            let bytes = resp.bytes().await.map_err(|e| if change { ApiError::NoAnswer } else { ApiError::Network(short(&e)) })?;
             let json: Value = if bytes.is_empty() { Value::Null } else { serde_json::from_slice(&bytes).unwrap_or(Value::Null) };
             if status == 429 {
                 if let Some(r) = json.get("retry_after").and_then(|v| v.as_f64()) {
@@ -315,7 +323,7 @@ impl Rest {
             if (200..300).contains(&status) {
                 return Ok(json);
             }
-            if status == 401 {
+            if status == 401 && token_refused(&json) {
                 if let Some(h) = self.on_unauthorized.read().ok().and_then(|g| g.clone()) {
                     h();
                 }
@@ -384,6 +392,17 @@ impl Rest {
     }
 }
 
+/// Discord itself refused the token: "401: Unauthorized" with code 0, or 40001. Its other 401s want something else (a second
+/// factor), and the page of a proxy or VPN in between says nothing about the token: neither signs out.
+fn token_refused(answer: &Value) -> bool {
+    answer.get("message").is_some_and(|m| m.is_string()) && matches!(answer.get("code").and_then(|c| c.as_i64()), Some(0 | 40001))
+}
+
+/// Whether an unanswered change may have been carried out: not a sign-in, nor the address for an upload.
+fn may_be_done(path: &str) -> bool {
+    !path.starts_with("/auth/") && !path.contains("/remote-auth/") && !path.ends_with("/attachments")
+}
+
 /// Why sending failed.
 fn failed(e: &reqwest::Error) -> ApiError {
     sent_on::host(e).map_or_else(|| ApiError::Network(short(e)), ApiError::SentOn)
@@ -439,5 +458,14 @@ mod redirect_tests {
             assert!(send(&base, Method::POST).await.is_err());
             assert!(seen.lock().unwrap().len() == 1 && there.lock().unwrap().is_empty());
         }
+    }
+
+    #[test]
+    fn only_discords_own_no_signs_out() {
+        assert!(token_refused(&serde_json::json!({"message": "401: Unauthorized", "code": 0})));
+        assert!(token_refused(&serde_json::json!({"message": "Unauthorized", "code": 40001})));
+        assert!(!token_refused(&serde_json::json!({"message": "Two factor is required for this operation", "code": 60003})));
+        assert!(!token_refused(&serde_json::json!({"error": "login_required"})));
+        assert!(!token_refused(&Value::Null));
     }
 }

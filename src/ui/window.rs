@@ -40,6 +40,7 @@ impl Window {
         toasts.set_child(Some(&nav));
         let win = adw::ApplicationWindow::builder().application(app).title("CordCtrl").default_width(400).default_height(800).width_request(360).height_request(294).build();
         crate::ui::cover::install(&win, &toasts);
+        crate::ui::widgets::watch_press(&win);
         win.connect_close_request(|w| {
             if crate::data::notify::background_wanted() {
                 w.set_visible(false);

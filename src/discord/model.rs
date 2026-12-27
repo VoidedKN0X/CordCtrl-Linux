@@ -489,8 +489,10 @@ pub mod message_flags {
 }
 
 impl Message {
+    /// When it was sent. (One that isn't on Discord yet has no ID: its nonce is made from the time it was written.)
     pub fn time_ms(&self) -> u64 {
-        snowflake::time_ms(self.id)
+        let id = if self.id == 0 { self.nonce_str().and_then(|n| n.parse().ok()).unwrap_or_else(|| snowflake::from_time_ms(snowflake::now_ms())) } else { self.id };
+        snowflake::time_ms(id)
     }
     /// The nonce as text (it comes back as a string or a number).
     pub fn nonce_str(&self) -> Option<String> {
@@ -773,6 +775,16 @@ mod tests {
         assert_eq!(parse_time_ms("2016-04-30T11:18:25.796000+00:00"), Some(1462015105796));
         assert_eq!(parse_time_ms("2016-04-30T13:18:25.796+02:00"), Some(1462015105796));
         assert_eq!(parse_time_ms("nonsense"), None);
+    }
+
+    #[test]
+    fn unsent_time() {
+        // One that isn't on Discord yet has the time of its nonce, not the first second of Discord.
+        let ms = 1462015105796;
+        let m = Message { nonce: Some(serde_json::Value::String(snowflake::from_time_ms(ms).to_string())), ..Default::default() };
+        assert_eq!(m.time_ms(), ms);
+        assert!(Message::default().time_ms() > ms);
+        assert_eq!(Message { id: snowflake::from_time_ms(ms), ..Default::default() }.time_ms(), ms);
     }
 
     #[test]

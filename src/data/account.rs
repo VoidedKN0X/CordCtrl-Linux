@@ -21,8 +21,14 @@ static TOKEN: Mutex<Option<Option<String>>> = Mutex::new(None);
 static WAITING: AtomicBool = AtomicBool::new(false);
 /// The keyring hasn't answered (yet): whether you're signed in isn't known.
 static SILENT: AtomicBool = AtomicBool::new(false);
+/// A sign-in is saved, but the lock's key doesn't open it any more (damaged).
+static GONE: AtomicBool = AtomicBool::new(false);
 /// Ends the pause before the keyring is asked again.
 static NOW: Mutex<Option<mpsc::Sender<()>>> = Mutex::new(None);
+
+pub fn gone() -> bool {
+    GONE.load(Ordering::SeqCst)
+}
 
 pub fn silent() -> bool {
     SILENT.load(Ordering::SeqCst)
@@ -119,6 +125,7 @@ fn look() -> Result<Option<String>, ()> {
             }
             Some(t) => {
                 WAITING.store(false, Ordering::SeqCst);
+                GONE.store(t.is_none(), Ordering::SeqCst);
                 t
             }
         },
@@ -153,6 +160,7 @@ pub fn save(token: &str) -> bool {
     let ok = keys::put_text(keys::TOKEN, text);
     if ok {
         WAITING.store(false, Ordering::SeqCst);
+        GONE.store(false, Ordering::SeqCst);
         *TOKEN.lock().unwrap_or_else(|e| e.into_inner()) = Some(Some(token.to_string()));
     }
     ok

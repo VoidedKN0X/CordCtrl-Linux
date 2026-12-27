@@ -159,6 +159,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
         }
     };
     refill();
+    let refill = widgets::gently(Rc::new(refill));
     if let Some(c) = Client::current() {
         let rows = rows.clone();
         c.subscribe(&list, move |u| match u {

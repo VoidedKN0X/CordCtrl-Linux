@@ -266,10 +266,22 @@ pub enum PinResult {
     /// The keyring answered and no longer has the key that goes with the PIN, or lock.json was
     /// deleted (see [reconcile]): no PIN can open the lock any more. Not a wrong PIN, and not counted.
     KeyGone,
+    /// The PIN was right, but the app locked while it was checked.
+    Locked,
 }
 
 /// Checks `pin` (slow on purpose; call it off the main thread). Every try is counted before it's checked.
 pub fn unlock_with_pin(pin: &str) -> PinResult {
+    check_pin(pin, || true)
+}
+
+/// The same for a question inside the app, made when it had been locked `at` times: the right PIN opens nothing when
+/// the lock came on meanwhile.
+pub fn confirm_with_pin(pin: &str, at: u32) -> PinResult {
+    check_pin(pin, || locks() == at)
+}
+
+fn check_pin(pin: &str, still: impl Fn() -> bool) -> PinResult {
     if lockout_remaining() > 0 {
         return PinResult::LockedOut;
     }
@@ -298,6 +310,10 @@ pub fn unlock_with_pin(pin: &str) -> PinResult {
         save_mark();
     }
     if let Ok(mut v) = VAULT_KEY.lock() {
+        // (Asked while it is held: locking counts first and then takes the key away.)
+        if !still() {
+            return PinResult::Locked;
+        }
         *v = Some(k);
     }
     PinResult::Ok
@@ -383,10 +399,21 @@ pub fn close() {
 /// didn't answer and the lock is still on.
 #[must_use]
 pub fn disable() -> bool {
+    turn_off(|| true)
+}
+
+/// The same for a request made when the app had been locked `at` times: when the lock came on meanwhile, it stays on.
+#[must_use]
+pub fn disable_since(at: u32) -> bool {
+    turn_off(|| locks() == at)
+}
+
+fn turn_off(still: impl Fn() -> bool) -> bool {
     if !guard::mark_clear(crate::app_id()) {
         return false;
     }
-    if !FILE.turn_off() {
+    // (The keyring can take long to answer.)
+    if !still() || !FILE.turn_off() {
         save_mark();
         return false;
     }

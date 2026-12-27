@@ -410,5 +410,9 @@
 "Settings: some are back to what they were at the start. Check them.": "Einstellungen: Einige sind wieder wie am Anfang. Prüfe sie.",
 "The server sent this change on to another address ({host}), so it wasn't carried out.": "Der Server hat diese Änderung an eine andere Adresse ({host}) weitergeleitet, deshalb wurde sie nicht ausgeführt.",
 "This couldn't be saved. Is this phone's storage full?": "Das konnte nicht gespeichert werden. Ist der Speicher dieses Telefons voll?",
-"Your edit is kept: choose Edit on that message again.": "Deine Bearbeitung bleibt erhalten: Wähle bei dieser Nachricht erneut Bearbeiten."
+"Your edit is kept: choose Edit on that message again.": "Deine Bearbeitung bleibt erhalten: Wähle bei dieser Nachricht erneut Bearbeiten.",
+"This sign-in can't be read any more. Sign in again.": "Diese Anmeldung kann nicht mehr gelesen werden. Melde dich neu an.",
+"Maybe sent": "Vielleicht gesendet",
+"Discord didn't answer, so it isn't known whether this was sent. Look in the chat first. Long-press to retry or delete.": "Discord hat nicht geantwortet, daher ist nicht sicher, ob das gesendet wurde. Sieh erst im Chat nach. Lange drücken zum Wiederholen oder Löschen.",
+"Not known if it was done: no answer. Check before you repeat it.": "Unklar, ob es ausgeführt wurde: keine Antwort. Erst nachsehen."
 }

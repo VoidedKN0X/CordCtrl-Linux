@@ -3,6 +3,8 @@
 //! (or the group's members), unread state and the number of unread messages; a new message starts
 //! from your friends list.
 
+use std::rc::Rc;
+
 use adw::prelude::*;
 use cordcore::discord::model::channel_type;
 use cordcore::discord::snowflake::Id;
@@ -113,6 +115,7 @@ pub fn tab(win: &Window) -> (gtk::Widget, Option<gtk::Widget>) {
         move || fill(&w, &list, &empty)
     };
     refill();
+    let refill = widgets::gently(Rc::new(refill));
     if let Some(c) = Client::current() {
         c.subscribe(&list, move |u| match u {
             Up::Change(Change::Everything | Change::Private | Change::Relationships) => refill(),

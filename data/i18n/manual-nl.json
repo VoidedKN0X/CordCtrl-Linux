@@ -410,5 +410,9 @@
 "Settings: some are back to what they were at the start. Check them.": "Instellingen: sommige staan weer zoals in het begin. Kijk ze na.",
 "The server sent this change on to another address ({host}), so it wasn't carried out.": "De server stuurde deze wijziging door naar een ander adres ({host}), dus ze is niet uitgevoerd.",
 "This couldn't be saved. Is this phone's storage full?": "Dit kon niet worden opgeslagen. Is de opslag van deze telefoon vol?",
-"Your edit is kept: choose Edit on that message again.": "Je bewerking is bewaard: kies opnieuw Bewerken bij dat bericht."
+"Your edit is kept: choose Edit on that message again.": "Je bewerking is bewaard: kies opnieuw Bewerken bij dat bericht.",
+"This sign-in can't be read any more. Sign in again.": "Deze aanmelding kan niet meer worden gelezen. Meld je opnieuw aan.",
+"Maybe sent": "Misschien verstuurd",
+"Discord didn't answer, so it isn't known whether this was sent. Look in the chat first. Long-press to retry or delete.": "Discord antwoordde niet, dus het is niet zeker of dit is verstuurd. Kijk eerst in de chat. Houd ingedrukt om opnieuw te proberen of te verwijderen.",
+"Not known if it was done: no answer. Check before you repeat it.": "Niet zeker of het gebeurd is: geen antwoord. Kijk dat eerst na."
 }

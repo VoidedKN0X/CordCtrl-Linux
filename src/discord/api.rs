@@ -46,6 +46,20 @@ pub struct ReplyTo {
     pub mention: bool,
 }
 
+/// A message of ours that couldn't be sent.
+#[derive(Clone, Debug, Default)]
+pub struct Unsent {
+    pub guild: Option<Id>,
+    pub text: String,
+    pub reply: Option<ReplyTo>,
+    pub files: Vec<Upload>,
+    pub silent: bool,
+    /// Why.
+    pub error: String,
+    /// No answer came: it may be on Discord after all.
+    pub maybe: bool,
+}
+
 /// One page of search results.
 #[derive(Clone, Debug, Default)]
 pub struct SearchPage {

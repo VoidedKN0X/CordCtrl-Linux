@@ -15,6 +15,8 @@ use crate::ui::window::Window;
 /// Your picture with your status, top right on every main screen; opens You.
 pub fn avatar_button(win: &Window) -> gtk::Widget {
     let b = gtk::Button::builder().tooltip_text(t("You")).css_classes(["avatar-button", "flat"]).valign(gtk::Align::Center).build();
+    // (Read aloud as its first letter otherwise.)
+    b.update_property(&[gtk::accessible::Property::Label(t("You"))]);
     let fill = {
         let b = b.clone();
         move || {

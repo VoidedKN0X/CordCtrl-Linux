@@ -6,7 +6,7 @@
 //! Messages by the same person within a few minutes are grouped under one header.
 
 use adw::prelude::*;
-use cordcore::discord::api;
+use cordcore::discord::api::{self, Unsent};
 use cordcore::discord::model::{Attachment, Embed, Emoji, Message, message_flags};
 use cordcore::discord::snowflake::Id;
 use serde_json::{Value, json};
@@ -64,8 +64,12 @@ fn system_line(icon: &str, text: &str, time: i64) -> gtk::Widget {
     let r = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     r.add_css_class("msg-system");
     r.append(&gtk::Image::builder().icon_name(icon).pixel_size(16).valign(gtk::Align::Start).build());
-    r.append(&gtk::Label::builder().label(text).xalign(0.0).wrap(true).hexpand(true).build());
-    r.append(&gtk::Label::builder().label(crate::ui::util::message_time(time)).css_classes(["msg-time"]).valign(gtk::Align::Start).build());
+    // (Large text: the time below, or the line is wider than the screen.)
+    let large = gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 98304 * 5 / 4);
+    let b = gtk::Box::new(if large { gtk::Orientation::Vertical } else { gtk::Orientation::Horizontal }, if large { 0 } else { 8 });
+    b.append(&gtk::Label::builder().label(text).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).hexpand(true).build());
+    b.append(&gtk::Label::builder().label(crate::ui::util::message_time(time)).xalign(0.0).css_classes(["msg-time"]).valign(gtk::Align::Start).build());
+    r.append(&b);
     r.upcast()
 }
 
@@ -662,7 +666,7 @@ fn content(win: &Window, guild: Option<Id>, m: &Message, col: &gtk::Box) {
         let b = gtk::Button::builder().css_classes(["thread-chip"]).halign(gtk::Align::Start).build();
         let r = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         r.append(&gtk::Image::from_icon_name("cordctrl-thread-symbolic"));
-        r.append(&gtk::Label::builder().label(th.name.clone().unwrap_or_default()).css_classes(["thread-name"]).build());
+        r.append(&gtk::Label::builder().label(th.name.clone().unwrap_or_default()).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["thread-name"]).build());
         r.append(&gtk::Label::builder().label(p("{n} message", "{n} messages", th.message_count as i64, &[])).css_classes(["dim-label", "caption"]).build());
         b.set_child(Some(&r));
         let (w, id) = (win.clone(), th.id);
@@ -683,7 +687,7 @@ fn content(win: &Window, guild: Option<Id>, m: &Message, col: &gtk::Box) {
 }
 
 /// What a message row shows; `grouped`: under the previous one's header.
-pub fn build(win: &Window, guild: Option<Id>, m: &Message, grouped: bool, failed: Option<&str>) -> gtk::Widget {
+pub fn build(win: &Window, guild: Option<Id>, m: &Message, grouped: bool, failed: Option<&Unsent>) -> gtk::Widget {
     if let Some(sys) = system(m, guild) {
         return sys;
     }
@@ -738,8 +742,9 @@ pub fn build(win: &Window, guild: Option<Id>, m: &Message, grouped: bool, failed
         col.append(&head);
     }
     content(win, guild, m, &col);
-    if let Some(err) = failed {
-        let l = gtk::Label::builder().label(f("Couldn't send: {a0}. Long-press to retry or delete.", &[("a0", &err)])).xalign(0.0).wrap(true).css_classes(["error-text", "caption"]).build();
+    if let Some(u) = failed {
+        let why = if u.maybe { t("Discord didn't answer, so it isn't known whether this was sent. Look in the chat first. Long-press to retry or delete.").to_string() } else { f("Couldn't send: {a0}. Long-press to retry or delete.", &[("a0", &u.error)]) };
+        let l = gtk::Label::builder().label(why).xalign(0.0).wrap(true).css_classes(["error-text", "caption"]).build();
         col.append(&l);
     }
     row.append(&col);

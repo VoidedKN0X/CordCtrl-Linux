@@ -145,12 +145,13 @@ fn about(win: &Window, body: &gtk::Box) {
     foot.set_margin_top(18);
     foot.set_margin_start(20);
     foot.set_margin_end(20);
-    let b = gtk::Button::builder().child(&adw::ButtonContent::builder().icon_name("cordctrl-heart-symbolic").label(t("Support CordCtrl")).can_shrink(true).build()).css_classes(["cta"]).build();
+    let b = gtk::Button::builder().child(&adw::ButtonContent::builder().icon_name("cordctrl-heart-symbolic").label(t("Support CordCtrl")).build()).css_classes(["cta"]).build();
+    crate::ui::fit::button(&b);
     let w = win.clone();
     b.connect_clicked(move |_| widgets::open_url(&w, SPONSOR_URL));
     foot.append(&b);
     foot.append(&gtk::Label::builder().label("GOOGLE-FREE · TELEMETRY-FREE · ARM64").justify(gtk::Justification::Center).wrap(true).css_classes(["footer-badges"]).build());
-    foot.append(&gtk::Label::builder().label(crate::i18n::f("CordCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))])).css_classes(["dim-label", "caption"]).build());
+    foot.append(&gtk::Label::builder().label(crate::i18n::f("CordCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))])).justify(gtk::Justification::Center).wrap(true).css_classes(["dim-label", "caption"]).build());
     body.append(&foot);
 }
 

@@ -83,41 +83,39 @@ pub fn edit(channel: Id, m: &Message) {
 /// A message being sent was added (shown greyed out).
 pub fn pending_added(channel: Id, nonce: &str) {
     if let Some(chat) = chat_for(channel) {
-        chat.add_pending(nonce, None);
+        chat.add_pending(nonce);
     }
 }
 
 /// Sending failed: the message stays, marked, to retry or delete.
-pub fn pending_failed(channel: Id, nonce: &str, err: &str) {
+pub fn pending_failed(channel: Id, nonce: &str) {
     if let Some(chat) = chat_for(channel) {
         if let Some(r) = chat.pending.borrow_mut().remove(nonce) {
             chat.list.remove(&r);
         }
-        chat.add_pending(nonce, Some(err));
+        chat.add_pending(nonce);
     }
 }
 
 /// A long press on a message that didn't go: retry or delete.
 pub fn pending_menu(win: &Window, channel: Id, nonce: String) {
     let Some(c) = Client::current() else { return };
-    let msg = c.store().messages.get(&channel).and_then(|cm| cm.list.iter().find(|m| m.id == 0 && m.nonce_str().as_deref() == Some(nonce.as_str())).cloned());
-    let Some(m) = msg else { return };
+    // (Not while it is still on its way: it would go out twice.)
+    let Some(maybe) = c.store().unsent.get(&nonce).map(|u| u.maybe) else { return };
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).margin_start(12).margin_end(12).margin_bottom(18).build();
-    let d = widgets::sheet(win, t("Message not sent"), &list);
+    let d = widgets::sheet(win, if maybe { t("Maybe sent") } else { t("Message not sent") }, &list);
     let (d2, n2, c2) = (d.clone(), nonce.clone(), c.clone());
-    let text = m.content.clone();
     list.append(&widgets::button_row(t("Try again"), None, Some("view-refresh-symbolic"), move || {
         d2.close();
+        let Some(out) = c2.store_mut().unsent.remove(&n2) else { return };
         c2.store_mut().remove_pending(channel, &n2);
         if let Some(chat) = chat_for(channel) {
             if let Some(r) = chat.pending.borrow_mut().remove(&n2) {
                 chat.list.remove(&r);
             }
-            if let Some(comp) = &chat.composer {
-                comp.insert(&text);
-                comp.send();
-            }
         }
+        // As it was, with its reply and files; what is being typed now stays where it is.
+        crate::ui::composer::post(channel, std::sync::Arc::unwrap_or_clone(out));
     }));
     let (d2, n2) = (d.clone(), nonce.clone());
     list.append(&widgets::button_row(t("Delete"), None, Some("user-trash-symbolic"), move || {
@@ -151,6 +149,11 @@ fn row(child: &gtk::Widget) -> gtk::ListBoxRow {
 impl Chat {
     fn messages(&self) -> Vec<Message> {
         Client::current().and_then(|c| c.store().messages.get(&self.channel).map(|cm| cm.list.iter().filter(|m| m.id != 0).cloned().collect())).unwrap_or_default()
+    }
+
+    /// The nonces of ours that aren't on Discord yet; [`Self::messages`] leaves those out.
+    fn waiting(&self) -> Vec<String> {
+        Client::current().and_then(|c| c.store().messages.get(&self.channel).map(|cm| cm.list.iter().filter(|m| m.id == 0).filter_map(|m| m.nonce_str()).collect())).unwrap_or_default()
     }
 
     /// The widgets for `msgs`, following `prev` (separators and grouping).
@@ -189,11 +192,8 @@ impl Chat {
         }
         self.rows.replace(rows);
         // Messages still being sent stay at the bottom.
-        let pend: Vec<String> = Client::current()
-            .and_then(|c| c.store().messages.get(&self.channel).map(|cm| cm.list.iter().filter(|m| m.id == 0).filter_map(|m| m.nonce_str()).collect()))
-            .unwrap_or_default();
-        for n in pend {
-            self.add_pending(&n, None);
+        for n in self.waiting() {
+            self.add_pending(&n);
         }
         let at_latest = Client::current().is_some_and(|c| c.store().messages.get(&self.channel).is_some_and(|cm| cm.at_latest));
         self.jump.set_visible(!at_latest);
@@ -204,11 +204,12 @@ impl Chat {
         }
     }
 
-    fn add_pending(&self, nonce: &str, err: Option<&str>) {
+    fn add_pending(&self, nonce: &str) {
         let Some(c) = Client::current() else { return };
         let m = c.store().messages.get(&self.channel).and_then(|cm| cm.list.iter().find(|m| m.id == 0 && m.nonce_str().as_deref() == Some(nonce)).cloned());
         let Some(m) = m else { return };
-        let w = crate::ui::message::build(&self.win, self.guild, &m, false, err);
+        let failed = c.store().unsent.get(nonce).cloned();
+        let w = crate::ui::message::build(&self.win, self.guild, &m, false, failed.as_deref());
         let r = row(&w);
         self.list.append(&r);
         self.pending.borrow_mut().insert(nonce.to_string(), r);
@@ -322,6 +323,15 @@ impl Chat {
             return;
         }
         let msgs = self.messages();
+        // One of ours was among them: its row goes too.
+        let waiting = self.waiting();
+        self.pending.borrow_mut().retain(|n, r| {
+            let there = waiting.contains(n);
+            if !there {
+                self.list.remove(r);
+            }
+            there
+        });
         let Some(first_old) = self.rows.borrow().iter().find(|(id, _)| *id > 1).map(|(id, _)| *id) else {
             self.render_all();
             return;
@@ -700,7 +710,7 @@ pub fn open_at(win: &Window, channel: Id, around: Option<Id>) {
                 Up::Change(Change::Typing(c2)) if *c2 == ch.channel => ch.update_typing(),
                 Up::Change(Change::Everything) => {
                     // Reconnected after a long break: fetch what was missed.
-                    if Client::current().is_some_and(|c| !c.store().messages.contains_key(&ch.channel)) {
+                    if Client::current().is_some_and(|c| c.store().messages.get(&ch.channel).is_none_or(|cm| cm.list.iter().all(|m| m.id == 0))) {
                         ch.load(None);
                     }
                 }

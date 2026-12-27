@@ -43,6 +43,9 @@ pub fn welcome(win: &Window) -> adw::NavigationPage {
     body.append(&logo);
     body.append(&gtk::Label::builder().label("CordCtrl").css_classes(["welcome-title"]).build());
     body.append(&gtk::Label::builder().label(t("Discord, native on your phone")).wrap(true).justify(gtk::Justification::Center).css_classes(["dim-label"]).build());
+    if account::gone() {
+        body.append(&gtk::Label::builder().label(t("This sign-in can't be read any more. Sign in again.")).wrap(true).justify(gtk::Justification::Center).margin_start(20).margin_end(20).css_classes(["error"]).build());
+    }
     let w = win.clone();
     let cta = widgets::cta(t("Sign in with Discord"), Some("web-browser-symbolic"), move |_| browser(&w));
     cta.set_margin_start(20);

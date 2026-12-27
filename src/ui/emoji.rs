@@ -69,7 +69,9 @@ fn unicode_grid(chars: Vec<&'static str>, d: &adw::Dialog, on: &OnPick) -> gtk::
         }
     });
     let sel = gtk::NoSelection::new(Some(model));
-    let grid = gtk::GridView::builder().model(&sel).factory(&factory).max_columns(8).min_columns(6).single_click_activate(true).css_classes(["emoji-grid"]).build();
+    // (Large text: six don't fit beside each other.)
+    let large = gtk::Settings::default().is_some_and(|s| s.gtk_xft_dpi() > 98304 * 5 / 4);
+    let grid = gtk::GridView::builder().model(&sel).factory(&factory).max_columns(8).min_columns(if large { 4 } else { 6 }).single_click_activate(true).css_classes(["emoji-grid"]).build();
     let (d, on) = (d.clone(), on.clone());
     grid.connect_activate(move |g, pos| {
         let s = g.model().and_then(|m| m.item(pos)).and_downcast::<gtk::StringObject>().map(|s| s.string().to_string()).unwrap_or_default();

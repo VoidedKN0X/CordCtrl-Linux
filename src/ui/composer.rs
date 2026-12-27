@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use cordcore::discord::api::{ReplyTo, Upload};
+use cordcore::discord::api::{ReplyTo, Unsent, Upload};
 use cordcore::discord::model::{Command, Emoji, Message, channel_type};
 use cordcore::discord::perms;
 use cordcore::discord::snowflake::{self, Id};
@@ -99,6 +99,51 @@ pub struct Composer {
 
 fn text_of(buf: &gtk::TextBuffer) -> String {
     buf.text(&buf.start_iter(), &buf.end_iter(), false).to_string()
+}
+
+/// Sends a message. It shows at once, greyed out until Discord confirms it; one that couldn't be sent is kept whole.
+pub fn post(ch: Id, out: Unsent) {
+    let Some(c) = Client::current() else { return };
+    let nonce = snowflake::nonce();
+    let pending = {
+        let st = c.store();
+        Message {
+            id: 0,
+            channel_id: ch,
+            guild_id: out.guild,
+            author: st.me.clone(),
+            content: out.text.clone(),
+            timestamp: String::new(),
+            nonce: Some(serde_json::Value::String(nonce.clone())),
+            kind: if out.reply.is_some() { 19 } else { 0 },
+            ..Default::default()
+        }
+    };
+    c.store_mut().add_pending(pending);
+    crate::ui::chat::pending_added(ch, &nonce);
+    crate::rt::spawn_local(async move {
+        let (out, n2) = (std::sync::Arc::new(out), nonce.clone());
+        let o2 = out.clone();
+        let r = c.call(move |r| async move { r.send(ch, &o2.text, o2.reply.as_ref(), &o2.files, &[], o2.silent, &n2).await }).await;
+        match r {
+            Ok(m) => {
+                // In case the Gateway is slow or down: put it in from the answer.
+                let v = serde_json::to_value(&m).unwrap_or_default();
+                let changes = c.store_mut().apply("MESSAGE_CREATE", &v);
+                for ch in changes {
+                    c.emit(crate::client::Up::Change(ch));
+                }
+            }
+            Err(e) => {
+                let error = crate::ui::util::humanize(&e);
+                let maybe = e.chain().any(|e| matches!(e.downcast_ref(), Some(cordcore::discord::rest::ApiError::NoAnswer)));
+                let kept = Unsent { error, maybe, ..std::sync::Arc::unwrap_or_clone(out) };
+                if c.store_mut().keep_unsent(ch, &nonce, kept) {
+                    crate::ui::chat::pending_failed(ch, &nonce);
+                }
+            }
+        }
+    });
 }
 
 impl Composer {
@@ -537,42 +582,10 @@ impl Composer {
             });
             return;
         }
-        // Shown at once, greyed out until Discord confirms it.
-        let nonce = snowflake::nonce();
-        let pending = {
-            let st = c.store();
-            Message {
-                id: 0,
-                channel_id: ch,
-                guild_id: self.guild,
-                author: st.me.clone(),
-                content: text.clone(),
-                timestamp: String::new(),
-                nonce: Some(serde_json::Value::String(nonce.clone())),
-                kind: if reply.is_some() { 19 } else { 0 },
-                ..Default::default()
-            }
-        };
-        c.store_mut().add_pending(pending);
-        crate::ui::chat::pending_added(ch, &nonce);
+        post(ch, Unsent { guild: self.guild, text, reply, files, silent, error: String::new(), maybe: false });
         if let Some(f) = self.on_sent.borrow().as_ref() {
             f();
         }
-        let n2 = nonce.clone();
-        crate::rt::spawn_local(async move {
-            let r = c.call(move |r| async move { r.send(ch, &text, reply.as_ref(), &files, &[], silent, &n2).await }).await;
-            match r {
-                Ok(m) => {
-                    // In case the Gateway is slow or down: put it in from the answer.
-                    let v = serde_json::to_value(&m).unwrap_or_default();
-                    let changes = c.store_mut().apply("MESSAGE_CREATE", &v);
-                    for ch in changes {
-                        c.emit(crate::client::Up::Change(ch));
-                    }
-                }
-                Err(e) => crate::ui::chat::pending_failed(ch, &nonce, &crate::ui::util::humanize(&e)),
-            }
-        });
     }
 
     // ------------------------------------------------------------------ suggestions

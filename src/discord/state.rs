@@ -9,6 +9,7 @@ use std::collections::{HashMap, HashSet};
 
 use serde_json::Value;
 
+use super::api::Unsent;
 use super::markdown::Names;
 use super::model::*;
 use super::perms;
@@ -148,6 +149,8 @@ pub struct Store {
     pub settings: proto::Settings,
     pub relationships: HashMap<Id, Relationship>,
     pub messages: HashMap<Id, ChannelMessages>,
+    /// Messages of ours that couldn't be sent, by nonce: whole, so they can be sent again as they were.
+    pub unsent: HashMap<String, std::sync::Arc<Unsent>>,
     pub typing: HashMap<Id, Vec<(Id, u64)>>,
     pub voice: HashMap<Id, Vec<VoiceState>>,
     pub member_list: Option<MemberList>,
@@ -188,6 +191,28 @@ pub fn mute_active(muted: bool, cfg: &Option<MuteConfig>, now_ms: i64) -> bool {
         Some(end) => end > now_ms,
         None => true,
     }
+}
+
+/// Those of `pending` that aren't among `fetched` yet; the others did arrive. The history doesn't always carry the nonce:
+/// then it is a message of ours with the same text, made after we sent it (the clocks may differ a minute). By the text goes
+/// only what may have arrived: not one known as not sent, nor one that is only a file.
+fn still_waiting(me: Id, pending: Vec<Message>, fetched: &[Message], unsent: &mut HashMap<String, std::sync::Arc<Unsent>>) -> Vec<Message> {
+    let mut mine: Vec<&Message> = fetched.iter().filter(|m| m.author.id == me).collect();
+    mine.sort_by_key(|m| m.id);
+    pending
+        .into_iter()
+        .filter(|p| {
+            let Some(nonce) = p.nonce_str() else { return true };
+            let text = p.content.trim();
+            let by_text = !text.is_empty() && unsent.get(&nonce).is_none_or(|u| u.maybe);
+            let at = mine.iter().position(|m| m.nonce_str().as_ref() == Some(&nonce)).or_else(|| mine.iter().position(|m| by_text && m.nonce_str().is_none() && m.content.trim() == text && m.time_ms() + 60_000 >= p.time_ms()));
+            // (Each fetched one stands for one of ours.)
+            let Some(at) = at else { return true };
+            mine.remove(at);
+            unsent.remove(&nonce);
+            false
+        })
+        .collect()
 }
 
 impl Store {
@@ -290,8 +315,14 @@ impl Store {
     }
 
     pub fn ready(&mut self, d: &Value) {
-        *self = Store::default();
+        let old = std::mem::take(self);
         self.me = get(&d["user"]).unwrap_or_default();
+        // (What isn't on Discord yet is known only here.)
+        if old.me.id == self.me.id {
+            self.messages = old.messages;
+            self.trim_messages(&[]);
+            self.unsent = old.unsent;
+        }
         self.users.insert(self.me.id, self.me.clone());
         self.session_id = d.get("session_id").and_then(|v| v.as_str()).unwrap_or_default().to_string();
         for u in arr(&d["users"]) {
@@ -509,7 +540,7 @@ impl Store {
                 let Some(id) = id_of(d, "id") else { return vec![] };
                 let gid = id_of(d, "guild_id");
                 self.channels.remove(&id);
-                self.messages.remove(&id);
+                self.forget(id);
                 self.private.retain(|c| *c != id);
                 if let Some(g) = gid.and_then(|g| self.guilds.get_mut(&g)) {
                     g.channels.retain(|c| *c != id);
@@ -578,7 +609,7 @@ impl Store {
                 } else if let Some(g) = self.guilds.remove(&id) {
                     for c in g.channels {
                         self.channels.remove(&c);
-                        self.messages.remove(&c);
+                        self.forget(c);
                     }
                     self.guild_order.retain(|x| *x != id);
                 }
@@ -863,12 +894,16 @@ impl Store {
         let id = m.id;
         let mut known = false;
         if let Some(cm) = self.messages.get_mut(&c) {
+            // Our own message comes back with the nonce: it replaces the one being sent.
+            let before = cm.list.len();
+            if let Some(n) = m.nonce_str() {
+                cm.list.retain(|x| !(x.id == 0 && x.nonce_str().as_deref() == Some(n.as_str())));
+                self.unsent.remove(&n);
+            }
+            if !cm.at_latest && cm.list.len() < before {
+                changes.push(Change::Messages(c, MsgChange::Many));
+            }
             if cm.at_latest {
-                // Our own message comes back with the nonce: it replaces the one being sent.
-                let nonce = m.nonce_str();
-                if let Some(n) = nonce {
-                    cm.list.retain(|x| !(x.id == 0 && x.nonce_str().as_deref() == Some(n.as_str())));
-                }
                 if !cm.list.iter().any(|x| x.id == id) {
                     cm.list.push(m);
                     cm.list.sort_by_key(|x| if x.id == 0 { u64::MAX } else { x.id });
@@ -1024,6 +1059,10 @@ impl Store {
         }
         let full = list.len() as u32 >= requested;
         let cm = self.messages.entry(channel).or_default();
+        // (Ours that aren't on Discord yet have no ID: they stay, at the end.)
+        let (ours, known): (Vec<_>, Vec<_>) = cm.list.drain(..).partition(|m| m.id == 0);
+        cm.list = known;
+        let ours = still_waiting(self.me.id, ours, &list, &mut self.unsent);
         if older {
             cm.more_before = full;
             list.extend(cm.list.drain(..));
@@ -1036,6 +1075,7 @@ impl Store {
             cm.more_before = full;
             cm.at_latest = latest;
         }
+        cm.list.extend(ours);
     }
 
     /// A message being sent, shown before Discord confirms it (its ID is 0 until then).
@@ -1044,7 +1084,17 @@ impl Store {
         cm.list.push(m);
     }
 
+    /// The message [`Self::add_pending`] shows couldn't be sent. False when it isn't there any more (it did arrive).
+    pub fn keep_unsent(&mut self, channel: Id, nonce: &str, m: Unsent) -> bool {
+        let there = self.messages.get(&channel).is_some_and(|cm| cm.list.iter().any(|m| m.id == 0 && m.nonce_str().as_deref() == Some(nonce)));
+        if there {
+            self.unsent.insert(nonce.to_string(), std::sync::Arc::new(m));
+        }
+        there
+    }
+
     pub fn remove_pending(&mut self, channel: Id, nonce: &str) {
+        self.unsent.remove(nonce);
         if let Some(cm) = self.messages.get_mut(&channel) {
             cm.list.retain(|m| !(m.id == 0 && m.nonce_str().as_deref() == Some(nonce)));
         }
@@ -1054,9 +1104,20 @@ impl Store {
         self.messages.get(&channel)?.list.iter().find(|m| m.id == id)
     }
 
+    /// The channel is gone, and with it what couldn't be sent there.
+    fn forget(&mut self, channel: Id) {
+        for n in self.messages.remove(&channel).into_iter().flat_map(|cm| cm.list).filter(|m| m.id == 0).filter_map(|m| m.nonce_str()) {
+            self.unsent.remove(&n);
+        }
+    }
+
     /// Forgets the messages of channels not on screen (going to the background).
     pub fn trim_messages(&mut self, keep: &[Id]) {
-        self.messages.retain(|c, _| keep.contains(c));
+        for (_, cm) in self.messages.iter_mut().filter(|(c, _)| !keep.contains(c)) {
+            cm.list.retain(|m| m.id == 0);
+            cm.at_latest = false;
+        }
+        self.messages.retain(|c, cm| keep.contains(c) || !cm.list.is_empty());
     }
 
     // ------------------------------------------------------------------ names and looks
@@ -1696,6 +1757,51 @@ mod tests {
         let list = &s.messages[&11].list;
         assert_eq!(list.iter().filter(|m| m.content == "sending").count(), 1);
         assert!(!s.unread(11));
+        // One that couldn't be sent is kept whole until it is taken away; one that did arrive isn't kept.
+        let out = Unsent { text: "again".into(), error: "no".into(), ..Default::default() };
+        assert!(!s.keep_unsent(11, "777", out.clone()));
+        s.add_pending(Message { channel_id: 11, nonce: Some(json!("778")), ..Default::default() });
+        assert!(s.keep_unsent(11, "778", out));
+        assert_eq!(s.unsent["778"].text, "again");
+        // Neither older messages, nor the list loaded again, nor the background loses it.
+        s.add_pending(Message { channel_id: 11, nonce: Some(json!("779")), ..Default::default() });
+        let old = |id| serde_json::from_value::<Message>(msg(id, 11, 2, "older", json!({}))).unwrap();
+        s.add_messages(11, vec![old(700), old(701)], false, true, 50);
+        s.add_messages(11, vec![old(702)], true, false, 50);
+        assert_eq!(s.messages[&11].list.iter().map(|m| m.id).collect::<Vec<_>>(), [702, 0, 0]);
+        s.trim_messages(&[]);
+        assert_eq!(s.messages[&11].list.len(), 2);
+        // One that did arrive goes: by its nonce, or by its text when the history doesn't carry that; an older one with the
+        // same text is another message, and each stands for one.
+        let ms = 1_700_000_000_000;
+        let me = s.me.id;
+        let sent = |id: u64, extra| serde_json::from_value::<Message>(msg(id, 11, me, "same", extra)).unwrap();
+        let mine = |ms: u64| Message { channel_id: 11, content: "same ".into(), nonce: Some(json!(snowflake::from_time_ms(ms).to_string())), ..Default::default() };
+        let (a, b, c) = (mine(ms), mine(ms + 5000), mine(ms + 9000));
+        let id = |s: u64| snowflake::from_time_ms(s);
+        let mut unsent: HashMap<_, _> = [&a, &b, &c].iter().map(|m| (m.nonce_str().unwrap(), std::sync::Arc::new(Unsent { maybe: true, ..Default::default() }))).collect();
+        let left = still_waiting(me, vec![a.clone(), b.clone(), c.clone()], &[sent(id(ms - 61_000), json!({})), sent(id(ms - 30_000), json!({})), sent(id(ms + 9001), json!({ "nonce": c.nonce_str() }))], &mut unsent);
+        assert_eq!(left.iter().map(|m| m.nonce_str()).collect::<Vec<_>>(), [b.nonce_str()]);
+        assert_eq!(unsent.keys().cloned().collect::<Vec<_>>(), [b.nonce_str().unwrap()]);
+        // One known as not sent isn't the same text typed again; it goes by its nonce only.
+        let mut unsent = HashMap::from([(a.nonce_str().unwrap(), std::sync::Arc::new(Unsent::default()))]);
+        assert_eq!(still_waiting(me, vec![a.clone()], &[sent(id(ms + 10), json!({}))], &mut unsent).len(), 1);
+        assert_eq!(unsent.len(), 1);
+        assert!(still_waiting(me, vec![a.clone()], &[sent(id(ms + 10), json!({ "nonce": a.nonce_str() }))], &mut unsent).is_empty() && unsent.is_empty());
+        // Only a file: another one without text says nothing about it.
+        let file = Message { content: String::new(), ..a.clone() };
+        let other = serde_json::from_value::<Message>(msg(id(ms + 10), 11, me, "", json!({}))).unwrap();
+        assert_eq!(still_waiting(me, vec![file], &[other], &mut unsent).len(), 1);
+        s.ready(&json!({ "user": { "id": me.to_string(), "username": "you" } }));
+        assert_eq!((s.messages[&11].list.len(), s.unsent.len()), (2, 1));
+        s.remove_pending(11, "779");
+        s.remove_pending(11, "778");
+        assert!(s.unsent.is_empty() && s.messages[&11].list.iter().all(|m| m.id != 0));
+        // Somebody else signs in: nothing of the first one is left.
+        s.add_pending(Message { channel_id: 11, nonce: Some(json!("780")), ..Default::default() });
+        s.keep_unsent(11, "780", Unsent::default());
+        s.ready(&json!({ "user": { "id": "4242", "username": "other" } }));
+        assert!(s.messages.is_empty() && s.unsent.is_empty());
     }
 
     #[test]

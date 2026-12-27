@@ -6,6 +6,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashSet;
+use std::rc::Rc;
 
 use adw::prelude::*;
 use cordcore::discord::model::{Channel, channel_type};
@@ -252,6 +253,7 @@ pub fn open(win: &Window, guild: Id) {
     header.pack_end(&bell);
     fill(win, guild, &body);
     let (w, b) = (win.clone(), body.clone());
+    let refill = widgets::gently(Rc::new(move || fill(&w, guild, &b)));
     c.subscribe(&body, move |u| {
         let Some(c) = Client::current() else { return };
         let relevant = match u {
@@ -262,7 +264,7 @@ pub fn open(win: &Window, guild: Id) {
             _ => false,
         };
         if relevant {
-            fill(&w, guild, &b);
+            refill();
         }
     });
     win.push(&page);
