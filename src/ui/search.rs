@@ -30,8 +30,14 @@ pub fn open(win: &Window, channel: Id) {
     let results = gtk::Box::new(gtk::Orientation::Vertical, 10);
     body.append(&results);
     let (page, _) = widgets::page(t("Search"), &widgets::scroll(&body));
+    // (Once the page is there: before, the cursor went to its first button.)
+    let (e, first) = (entry.downgrade(), Cell::new(true));
+    page.connect_shown(move |_| {
+        if let (true, Some(e)) = (first.replace(false), e.upgrade()) {
+            e.grab_focus();
+        }
+    });
     win.push(&page);
-    entry.grab_focus();
     let w = win.clone();
     entry.connect_activate(move |e| {
         let q = e.text().to_string();

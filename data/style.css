@@ -264,3 +264,9 @@ toastoverlay.above-bar > toast { margin-bottom: 76px; }
 /* A message of many lines keeps its words inside: as round as on one line, not a circle at its ends. */
 toastoverlay > toast { border-radius: 26px; }
 .footer-badges { font-weight: 700; font-size: 0.75em; letter-spacing: 1.5px; color: var(--ctrl-muted); }
+/* A picture that couldn't be loaded, is damaged or has too many pixels. */
+picture.no-picture { background: alpha(var(--window-fg-color), 0.08) -gtk-icontheme("image-x-generic-symbolic") center / 32px 32px no-repeat; }
+.viewer picture.no-picture { background: none; }
+/* (A film has its play sign there.) */
+.film picture.no-picture { background: alpha(var(--window-fg-color), 0.08); }
+.cant-show { color: #FFFFFF; background: rgba(0,0,0,0.7); border-radius: 18px; padding: 14px 18px; }

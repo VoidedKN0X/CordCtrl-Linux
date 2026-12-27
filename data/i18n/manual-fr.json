@@ -294,6 +294,7 @@
 "This is the start of {a0}": "C'est le début de {a0}",
 "This isn't a CordCtrl settings backup.": "Ce n'est pas une sauvegarde des paramètres de CordCtrl.",
 "This person doesn't accept messages from you.": "Cette personne n'accepte pas vos messages.",
+"This picture can't be shown here. It couldn't be loaded, is damaged or has too many pixels. Saving it may still work.": "Impossible d'afficher cette image ici. Elle n'a pas pu être chargée, est endommagée ou a trop de pixels. L'enregistrer peut quand même fonctionner.",
 "This thread is archived.": "Ce fil est archivé.",
 "Threads": "Fils",
 "Title": "Titre",

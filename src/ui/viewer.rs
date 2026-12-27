@@ -97,20 +97,47 @@ pub fn open_urls(win: &Window, urls: Vec<String>, index: usize) {
     open(win, items, index);
 }
 
+/// Said in place of a picture that doesn't open (taps go through it).
+fn cant_show() -> gtk::Label {
+    let text = t("This picture can't be shown here. It couldn't be loaded, is damaged or has too many pixels. Saving it may still work.");
+    gtk::Label::builder().label(text).wrap(true).justify(gtk::Justification::Center).halign(gtk::Align::Center).valign(gtk::Align::Center).margin_start(32).margin_end(32).can_target(false).css_classes(["cant-show"]).build()
+}
+
 fn picture_page(m: &Media) -> gtk::Widget {
     let pic = gtk::Picture::builder().content_fit(gtk::ContentFit::Contain).can_shrink(true).hexpand(true).vexpand(true).build();
     crate::data::images::set_picture(&pic, &m.show);
+    let words = cant_show();
+    words.set_visible(pic.has_css_class("no-picture"));
+    let w2 = words.downgrade();
+    pic.connect_css_classes_notify(move |p| {
+        if let Some(w) = w2.upgrade() {
+            w.set_visible(p.has_css_class("no-picture"));
+        }
+    });
     let sc = gtk::ScrolledWindow::builder().hexpand(true).vexpand(true).child(&pic).build();
     let zoom = Rc::new(Cell::new(1.0f64));
     let apply = {
-        let (pic, sc) = (pic.clone(), sc.clone());
-        move |z: f64| {
+        // (Weak: the gestures on these hold this, and the picture would stay in memory.)
+        let (pic, sc, zoom) = (pic.downgrade(), sc.downgrade(), zoom.clone());
+        move |z: f64, x: f64, y: f64| {
+            let (Some(pic), Some(sc)) = (pic.upgrade(), sc.upgrade()) else { return };
+            let old = zoom.replace(z);
+            // Zoomed in, a finger moves the picture instead of going to the next one.
+            if let Some(c) = sc.ancestor(adw::Carousel::static_type()).and_downcast::<adw::Carousel>() {
+                c.set_interactive(z <= 1.01);
+            }
             let w = (sc.width() as f64 * z) as i32;
             let h = (sc.height() as f64 * z) as i32;
             if z <= 1.01 {
                 pic.set_size_request(-1, -1);
-            } else {
-                pic.set_size_request(w, h);
+                return;
+            }
+            pic.set_size_request(w, h);
+            // The spot at (x, y) stays there.
+            for (adj, at, side) in [(sc.hadjustment(), x, sc.width() as f64), (sc.vadjustment(), y, sc.height() as f64)] {
+                let value = (adj.value() + at) * z / old - at;
+                adj.set_upper((side * z).max(side));
+                adj.set_value(value);
             }
         }
     };
@@ -119,23 +146,21 @@ fn picture_page(m: &Media) -> gtk::Widget {
     let base = Rc::new(Cell::new(1.0f64));
     let b2 = base.clone();
     g.connect_begin(move |_, _| b2.set(z2.get()));
-    let z3 = zoom.clone();
-    g.connect_scale_changed(move |_, s| {
-        let z = (base.get() * s).clamp(1.0, 5.0);
-        z3.set(z);
-        a2(z);
+    g.connect_scale_changed(move |g, s| {
+        let (x, y) = g.bounding_box_center().unwrap_or_default();
+        a2((base.get() * s).clamp(1.0, 5.0), x, y);
     });
     sc.add_controller(g);
     let dbl = gtk::GestureClick::new();
-    dbl.connect_pressed(move |_, n, _, _| {
+    dbl.connect_pressed(move |_, n, x, y| {
         if n == 2 {
-            let z = if zoom.get() > 1.0 { 1.0 } else { 2.5 };
-            zoom.set(z);
-            apply(z);
+            apply(if zoom.get() > 1.01 { 1.0 } else { 2.5 }, x, y);
         }
     });
     sc.add_controller(dbl);
-    sc.upcast()
+    let o = gtk::Overlay::builder().child(&sc).hexpand(true).vexpand(true).build();
+    o.add_overlay(&words);
+    o.upcast()
 }
 
 fn video_page(win: &Window, m: &Media) -> gtk::Widget {
@@ -202,11 +227,13 @@ fn open(win: &Window, items: Vec<Media>, start: usize) {
     header.pack_end(&web);
     win.push(&page);
     if start > 0 {
-        let c2 = carousel.clone();
-        gtk::glib::idle_add_local_once(move || {
-            if let Some(p) = c2.nth_page(start as u32).into() {
-                c2.scroll_to(&p, false);
+        // Once it has a size (an idle can come before that, and the first page would stay).
+        carousel.add_tick_callback(move |c, _| {
+            if c.width() == 0 {
+                return gtk::glib::ControlFlow::Continue;
             }
+            c.scroll_to(&c.nth_page(start as u32), false);
+            gtk::glib::ControlFlow::Break
         });
     }
 }

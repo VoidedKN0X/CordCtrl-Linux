@@ -246,7 +246,7 @@ fn attachments(win: &Window, m: &Message, list: &[Attachment], col: &gtk::Box) {
             let url = api::preview_url(&a.proxy_url, fit(a.width.unwrap_or(0), a.height.unwrap_or(0), 600, 600).0 as u32, fit(a.width.unwrap_or(0), a.height.unwrap_or(0), 600, 600).1 as u32);
             col.append(&picture(&url, a.width.unwrap_or(0), a.height.unwrap_or(0), 250, 300, a.is_spoiler(), move || crate::ui::viewer::open_message_at(&w, ch, id, i)));
         } else if a.is_video() {
-            let o = gtk::Overlay::new();
+            let o = gtk::Overlay::builder().css_classes(["film"]).build();
             o.set_child(Some(&picture(&api::video_thumb_url(&a.proxy_url), a.width.unwrap_or(0), a.height.unwrap_or(0), 250, 300, a.is_spoiler(), {
                 let w = w.clone();
                 move || crate::ui::viewer::open_message_at(&w, ch, id, i)

@@ -67,6 +67,7 @@ fn custom_status(win: &Window) {
     let ca = clear_after.clone();
     body.append(&widgets::chips(lengths, Some(0), move |v| ca.set(v)));
     let d = widgets::sheet(win, t("Custom status"), &body);
+    d.set_focus(Some(&text));
     let save = widgets::cta(t("Save"), None, {
         let (d, c, emoji, text) = (d.clone(), c.clone(), emoji.clone(), text.clone());
         move |_| {

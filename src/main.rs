@@ -25,6 +25,7 @@ mod data;
 mod haptic;
 mod i18n;
 mod intact;
+mod picsize;
 mod rt;
 mod saved;
 mod theme;

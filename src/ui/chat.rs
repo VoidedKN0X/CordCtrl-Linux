@@ -223,7 +223,9 @@ impl Chat {
         let prev = if i > 0 { msgs.get(i - 1) } else { None };
         let grouped = prev.is_some_and(|p| crate::ui::message::groups_with(p, &msgs[i]) && day_of(p.time_ms()) == day_of(msgs[i].time_ms()));
         if let Some((_, r)) = self.rows.borrow().iter().find(|(x, _)| *x == id) {
-            r.set_child(Some(&crate::ui::message::build(&self.win, self.guild, &msgs[i], grouped, None)));
+            let new = crate::ui::message::build(&self.win, self.guild, &msgs[i], grouped, None);
+            crate::ui::richtext::keep_width(r.child().as_ref(), &new);
+            r.set_child(Some(&new));
         }
     }
 

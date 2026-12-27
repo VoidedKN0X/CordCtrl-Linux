@@ -22,6 +22,44 @@ pub struct Ctx {
     pub guild: Option<Id>,
 }
 
+/// The text views below `w`.
+fn views(w: &gtk::Widget) -> Vec<gtk::TextView> {
+    if let Some(v) = w.downcast_ref::<gtk::TextView>() {
+        return vec![v.clone()];
+    }
+    let mut out = vec![];
+    let mut c = w.first_child();
+    while let Some(x) = c {
+        out.extend(views(&x));
+        c = x.next_sibling();
+    }
+    out
+}
+
+/// `new` takes the place of `old`, a message that is on screen. A text view doesn't know how tall it is before it has
+/// had a width, and a list row doesn't ask again: its text was gone then, or had a large gap below it. So the new ones
+/// get the old ones' width first.
+pub fn keep_width(old: Option<&gtk::Widget>, new: &gtk::Widget) {
+    let old = old.map(views).unwrap_or_default();
+    for (i, v) in views(new).into_iter().enumerate() {
+        if let Some(width) = old.get(i).or(old.last()).map(|o| o.width()).filter(|w| *w > 0) {
+            let min = v.measure(gtk::Orientation::Horizontal, -1).0;
+            v.measure(gtk::Orientation::Vertical, width.max(min));
+            v.allocate(width.max(min), 100, -1, None);
+        }
+        // (Asked again once it has been drawn, for one that wasn't there before.)
+        let frames = std::cell::Cell::new(0);
+        v.add_tick_callback(move |v, _| {
+            frames.set(frames.get() + 1);
+            if frames.get() < 2 {
+                return gtk::glib::ControlFlow::Continue;
+            }
+            v.queue_resize();
+            gtk::glib::ControlFlow::Break
+        });
+    }
+}
+
 const SEP: char = '\u{1}';
 
 struct Builder {

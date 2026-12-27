@@ -89,8 +89,15 @@ pub fn open(win: &Window, channel: Id, message: Id) {
     if can_react {
         let quick = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         quick.set_halign(gtk::Align::Center);
+        // The emoji grow with the text up to 1.4 times, so all seven buttons fit the screen.
+        let large = gtk::Settings::default().map_or(1.0, |s| s.gtk_xft_dpi() as f64 / 98304.0).max(1.0);
         for e in QUICK {
             let b = gtk::Button::builder().label(e).css_classes(["quick-reaction"]).build();
+            if let Some(l) = b.child().and_downcast::<gtk::Label>().filter(|_| large > 1.4) {
+                let a = gtk::pango::AttrList::new();
+                a.insert(gtk::pango::AttrFloat::new_scale(1.4 / large));
+                l.set_attributes(Some(&a));
+            }
             let (w, d2, em) = (win.clone(), d.clone(), Emoji { name: Some(e.to_string()), ..Default::default() });
             let mine = m.reactions.iter().any(|r| r.me && r.emoji.same(&em));
             if mine {

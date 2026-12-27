@@ -85,9 +85,18 @@ pub fn load(url: &str, done: impl FnOnce(Option<gdk::Texture>) + 'static) {
     let url = url.to_string();
     crate::rt::spawn_local(async move {
         let u2 = url.clone();
-        let bytes = crate::rt::run(async move { fetch(&u2).await }).await;
-        let tex = bytes.and_then(|b| gdk::Texture::from_bytes(&gtk::glib::Bytes::from_owned(b)).ok());
-        if let Some(t) = &tex {
+        let tex = crate::rt::run(async move {
+            // (Not one with too many pixels, or a drawing: a small file can take all the phone's memory.)
+            let b = fetch(&u2).await.filter(|b| crate::picsize::sent_opens(b))?;
+            let decode = move || {
+                let _turn = crate::picsize::turn_for(&b);
+                gdk::Texture::from_bytes(&gtk::glib::Bytes::from_owned(b)).ok()
+            };
+            tokio::task::spawn_blocking(decode).await.ok().flatten()
+        })
+        .await;
+        // (Large ones aren't kept in memory: they are made again from the file.)
+        if let Some(t) = tex.as_ref().filter(|t| t.width() as i64 * t.height() as i64 <= 4_000_000) {
             remember(&url, t);
         }
         let waiting = WAITING.with(|w| w.borrow_mut().remove(&url)).unwrap_or_default();
@@ -141,6 +150,7 @@ pub async fn download(url: String, name: String) -> anyhow::Result<PathBuf> {
 
 /// Sets `pic` to the picture at `url` once loaded (only if it's still meant to show that one).
 pub fn set_picture(pic: &gtk::Picture, url: &str) {
+    pic.remove_css_class("no-picture");
     if let Some(t) = cached(url) {
         pic.set_paintable(Some(&t));
         return;
@@ -151,10 +161,13 @@ pub fn set_picture(pic: &gtk::Picture, url: &str) {
     }
     let u = url.to_string();
     load(url, move |t| {
-        if let (Some(p), Some(t)) = (weak.upgrade(), t) {
+        if let Some(p) = weak.upgrade() {
             let still = unsafe { p.data::<String>("cord-url").map(|d| d.as_ref() == &u).unwrap_or(true) };
             if still {
-                p.set_paintable(Some(&t));
+                p.set_paintable(t.as_ref());
+                if t.is_none() {
+                    p.add_css_class("no-picture");
+                }
             }
         }
     });

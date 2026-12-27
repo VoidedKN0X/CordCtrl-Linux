@@ -525,7 +525,11 @@ pub fn sheet(win: &Window, title: &str, content: &impl IsA<gtk::Widget>) -> adw:
     tv.add_top_bar(&adw::HeaderBar::new());
     let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).max_content_height(640).child(content).build();
     tv.set_content(Some(&sc));
-    d.set_child(Some(&tv));
+    // (Its own messages: the window's are behind it.)
+    let toasts = adw::ToastOverlay::new();
+    toasts.set_child(Some(&tv));
+    d.set_child(Some(&toasts));
+    d.connect_closed(|d| d.add_css_class("gone"));
     // Shown once the caller has filled it in, so it opens at its full height.
     let (d2, w) = (d.clone(), win.widget().clone());
     gtk::glib::idle_add_local_once(move || d2.present(Some(&w)));

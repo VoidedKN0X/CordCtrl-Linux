@@ -101,6 +101,10 @@ impl Window {
         }
     }
     pub fn toast(&self, t: &str) {
+        self.say(t, false);
+    }
+    /// `page`: on the page, whatever is open over it.
+    fn say(&self, t: &str, page: bool) {
         // A long text wraps (a toast wider than the phone would stick out of the window).
         let toast = adw::Toast::new("");
         // Fewer characters a line when the text is large, or the message is measured wider than the screen,
@@ -114,7 +118,21 @@ impl Window {
         if let Some((_, old)) = self.0.said.replace(Some((t.to_string(), toast.clone()))).filter(|(s, _)| s == t) {
             old.dismiss();
         }
-        self.0.toasts.add_toast(toast);
+        // While a sheet is open: on the sheet, which lies over the page.
+        let sheet = self.0.win.visible_dialog().filter(|_| !page).filter(|d| !d.has_css_class("gone"));
+        match sheet.and_then(|d| Some((d.child().and_downcast::<adw::ToastOverlay>()?, d))) {
+            Some((over, d)) => {
+                over.add_toast(toast);
+                // The sheet closes at the same moment ("Saved"): the message goes on, on the page.
+                let (w, text, at) = (self.clone(), t.to_string(), std::time::Instant::now());
+                d.connect_closed(move |_| {
+                    if at.elapsed().as_millis() < 2000 {
+                        w.say(&text, true);
+                    }
+                });
+            }
+            None => self.0.toasts.add_toast(toast),
+        }
     }
     pub fn set_tabs(&self, s: Option<adw::ViewStack>) {
         self.0.tabs.replace(s);
