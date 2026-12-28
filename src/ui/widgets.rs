@@ -511,8 +511,16 @@ pub fn name_of(guild: Option<Id>, user: Id) -> String {
     crate::client::Client::current().map(|c| c.store().display_name(guild, user)).unwrap_or_default()
 }
 
+/// The focus of what goes would move to the next button of the page, and the page would scroll there.
+fn let_go(part: &gtk::Widget) {
+    if let Some(root) = part.root().filter(|r| r.focus().is_some_and(|w| w.is_ancestor(part))) {
+        root.set_focus(None::<&gtk::Widget>);
+    }
+}
+
 /// Removes every child of a box.
 pub fn clear(b: &gtk::Box) {
+    let_go(b.upcast_ref());
     while let Some(c) = b.first_child() {
         b.remove(&c);
     }
@@ -538,6 +546,7 @@ pub fn sheet(win: &Window, title: &str, content: &impl IsA<gtk::Widget>) -> adw:
 
 /// Removes every row of a list.
 pub fn clear_list(l: &gtk::ListBox) {
+    let_go(l.upcast_ref());
     while let Some(c) = l.first_child() {
         l.remove(&c);
     }

@@ -525,22 +525,43 @@ impl Client {
     }
 
     /// Sets your status (online, idle, dnd, invisible) and custom status, everywhere (settings)
-    /// and for this session.
-    pub fn set_status(&self, status: &str, custom: Option<proto::CustomStatus>) {
+    /// and for this session. Refused: the one from before is back, and `failed` gets why.
+    pub fn set_status(&self, status: &str, custom: Option<proto::CustomStatus>, failed: impl FnOnce(anyhow::Error) + 'static) {
         let raw = self.0.store.borrow().settings.raw_status.clone();
         let b64 = proto::encode_status(&raw, status, custom.as_ref());
+        let before = {
+            let st = self.0.store.borrow();
+            (st.status.clone(), st.settings.status.clone(), st.settings.custom_status.clone())
+        };
+        self.show_status((status.to_string(), Some(status.to_string()), custom.clone()));
+        let (c, status) = (self.clone(), status.to_string());
+        crate::rt::spawn_local(async move {
+            let Err(e) = c.call(move |r| async move { r.settings_proto(&b64).await }).await else { return };
+            if !Client::current().is_some_and(|x| Rc::ptr_eq(&x.0, &c.0)) {
+                return;
+            }
+            // Not taken: the one from before again, unless it was changed once more meanwhile.
+            let same = {
+                let st = c.0.store.borrow();
+                st.settings.status.as_ref() == Some(&status) && st.settings.custom_status == custom
+            };
+            if same {
+                c.show_status(before);
+            }
+            failed(e);
+        });
+    }
+
+    /// The status, the one in the settings and the custom one: here and for this session.
+    fn show_status(&self, (status, set, custom): (String, Option<String>, Option<proto::CustomStatus>)) {
+        self.0.idle.set(false);
+        self.send(3, gateway::presence(&status, false, 0, custom.as_ref().map(custom_activity)));
         {
             let mut st = self.0.store.borrow_mut();
-            st.status = status.to_string();
-            st.settings.status = Some(status.to_string());
-            st.settings.custom_status = custom.clone();
+            st.status = status;
+            st.settings.status = set;
+            st.settings.custom_status = custom;
         }
-        self.0.idle.set(false);
-        self.send(3, gateway::presence(status, false, 0, custom.as_ref().map(custom_activity)));
-        let rest = self.0.rest.clone();
-        crate::rt::spawn_local(async move {
-            let _ = crate::rt::run(async move { rest.settings_proto(&b64).await }).await;
-        });
         self.emit(Up::Change(Change::Settings));
     }
 

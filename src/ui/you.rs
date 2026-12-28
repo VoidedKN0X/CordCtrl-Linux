@@ -38,14 +38,20 @@ pub fn status(win: &Window) {
         if s == current {
             row.add_suffix(&gtk::Image::from_icon_name("object-select-symbolic"));
         }
-        let (d, c) = (d.clone(), c.clone());
+        let (d, c, w) = (d.clone(), c.clone(), win.clone());
         row.connect_activated(move |_| {
             let custom = c.store().settings.custom_status.clone();
-            c.set_status(s, custom);
+            c.set_status(s, custom, refused(&w));
             d.close();
         });
         list.append(&row);
     }
+}
+
+/// Says why a status wasn't taken.
+fn refused(win: &Window) -> impl FnOnce(anyhow::Error) + 'static {
+    let w = win.clone();
+    move |e| w.toast(&crate::ui::util::humanize(&e))
 }
 
 /// Editing your custom status (text, an emoji, how long).
@@ -69,23 +75,23 @@ fn custom_status(win: &Window) {
     let d = widgets::sheet(win, t("Custom status"), &body);
     d.set_focus(Some(&text));
     let save = widgets::cta(t("Save"), None, {
-        let (d, c, emoji, text) = (d.clone(), c.clone(), emoji.clone(), text.clone());
+        let (d, c, w, emoji, text) = (d.clone(), c.clone(), win.clone(), emoji.clone(), text.clone());
         move |_| {
             let mins = clear_after.get();
             let expires = if mins > 0 { cordcore::discord::snowflake::now_ms() + mins as u64 * 60_000 } else { 0 };
             let cs = CustomStatus { text: text.text().to_string(), emoji_id: 0, emoji_name: emoji.text().to_string(), expires_at_ms: expires };
             let status = c.store().status.clone();
             let keep = if cs.text.is_empty() && cs.emoji_name.is_empty() { None } else { Some(cs) };
-            c.set_status(&status, keep);
+            c.set_status(&status, keep, refused(&w));
             d.close();
         }
     });
     body.append(&save);
     let clear = gtk::Button::builder().label(t("Clear status")).css_classes(["flat"]).build();
-    let (d2, c2) = (d.clone(), c.clone());
+    let (d2, c2, w) = (d.clone(), c.clone(), win.clone());
     clear.connect_clicked(move |_| {
         let status = c2.store().status.clone();
-        c2.set_status(&status, None);
+        c2.set_status(&status, None, refused(&w));
         d2.close();
     });
     body.append(&clear);

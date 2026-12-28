@@ -156,20 +156,25 @@ pub fn open(win: &Window, channel: Id, message: Id) {
         }));
     }
     {
-        let c2 = c.clone();
+        let (c2, w) = (c.clone(), win.clone());
         add(t("Mark unread"), "mail-unread-symbolic", Box::new(move || {
             // The message before this one becomes the last one read.
             let before = message.saturating_sub(1);
-            let c3 = c2.clone();
-            let c2 = c2.clone();
-            {
-                let mut st = c3.store_mut();
+            let (c, w) = (c2.clone(), w.clone());
+            let was = {
+                let mut st = c.store_mut();
                 let rs = st.read_states.entry(channel).or_insert_with(|| cordcore::discord::model::ReadState { id: channel, ..Default::default() });
-                rs.last_message_id = Some(before);
-            }
-            c3.emit(crate::client::Up::Change(cordcore::discord::state::Change::Unread(channel)));
+                rs.last_message_id.replace(before)
+            };
+            c.emit(crate::client::Up::Change(cordcore::discord::state::Change::Unread(channel)));
             crate::rt::spawn_local(async move {
-                let _ = c2.call(move |r| async move { r.mark_unread(channel, before, 0).await }).await;
+                let Err(e) = c.call(move |r| async move { r.mark_unread(channel, before, 0).await }).await else { return };
+                // Not taken: read again, as on the server (unless something was read meanwhile).
+                if let Some(rs) = c.store_mut().read_states.get_mut(&channel).filter(|r| r.last_message_id == Some(before)) {
+                    rs.last_message_id = was;
+                }
+                c.emit(crate::client::Up::Change(cordcore::discord::state::Change::Unread(channel)));
+                w.toast(&crate::ui::util::humanize(&e));
             });
         }));
     }
