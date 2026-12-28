@@ -594,8 +594,9 @@ pub fn open_at(win: &Window, channel: Id, around: Option<Id>) {
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["messages"]).build();
     let clamp = adw::Clamp::builder().maximum_size(900).tightening_threshold(700).child(&list).valign(gtk::Align::End).build();
     let scroller = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).vexpand(true).child(&clamp).build();
-    let stack = gtk::Stack::builder().vexpand(true).build();
-    stack.add_named(&widgets::loading(), Some("loading"));
+    // (As tall as the page it shows, not as the tallest of them.)
+    let stack = gtk::Stack::builder().vexpand(true).vhomogeneous(false).build();
+    stack.add_named(&scrolls(&widgets::loading()), Some("loading"));
     let over = gtk::Overlay::new();
     over.set_child(Some(&scroller));
     let jump = gtk::Button::builder().label(t("Jump to present")).css_classes(["pill", "jump-button"]).halign(gtk::Align::Center).valign(gtk::Align::End).margin_bottom(10).visible(false).build();
@@ -643,6 +644,10 @@ pub fn open_at(win: &Window, channel: Id, around: Option<Id>) {
         })));
     }
     let (page, header) = widgets::page("", &body);
+    if let (Some(comp), Some(tv)) = (&composer, page.child().and_downcast::<adw::ToolbarView>()) {
+        page.set_child(gtk::Widget::NONE);
+        page.set_child(Some(&keep_field(&tv, comp.suggest_rev.upcast_ref(), &comp.field, stack.upcast_ref())));
+    }
     page.set_title(&c.store().channel_name(channel));
     page.set_tag(Some(&format!("chat-{channel}")));
     header.pack_start(&title_widget(win, channel));
@@ -811,4 +816,51 @@ pub fn open_at(win: &Window, channel: Id, around: Option<Id>) {
         });
     }
     chat.update_typing();
+}
+
+/// The phone on its side with the keyboard open: the field to write in stays on the screen. The suggestions above it make
+/// room first, then the top bar (it's there again when the keyboard closes), in the end the messages too.
+fn keep_field(tv: &adw::ToolbarView, suggestions: &gtk::Widget, field: &gtk::ScrolledWindow, messages: &gtk::Widget) -> gtk::Overlay {
+    let (page, bin) = crate::ui::util::steps(tv, 320, 100);
+    for (when, bar_goes, messages_go) in [("max-height: 293px", false, false), ("max-height: 240px or max-height: 160sp", true, false), ("max-height: 190px", true, true)] {
+        let Ok(c) = adw::BreakpointCondition::parse(when) else { continue };
+        let low = adw::Breakpoint::new(c);
+        low.add_setter(suggestions, "visible", Some(&false.to_value()));
+        low.add_setter(field, "max-content-height", Some(&64.to_value()));
+        if bar_goes {
+            low.add_setter(tv, "reveal-top-bars", Some(&false.to_value()));
+        }
+        if messages_go {
+            low.add_setter(messages, "visible", Some(&false.to_value()));
+        }
+        bin.add_breakpoint(low);
+    }
+    // The line being written on stays in view when the field gets another height, and a text that fits is shown from its
+    // top. (Worked out from the view itself: after a turn its adjustment still has the height of before, so
+    // scroll_mark_onscreen went too far and left a gap below the text.)
+    if let Some(v) = field.child().and_downcast::<gtk::TextView>() {
+        let v = v.downgrade();
+        field.vadjustment().connect_page_size_notify(move |_| {
+            let Some(v) = v.upgrade() else { return };
+            let frames = std::cell::Cell::new(0);
+            v.add_tick_callback(move |v, _| {
+                frames.set(frames.get() + 1);
+                if frames.get() < 4 {
+                    return gtk::glib::ControlFlow::Continue;
+                }
+                if let Some(a) = v.vadjustment() {
+                    let (b, bottom) = (v.buffer(), |r: gtk::gdk::Rectangle| r.y() + r.height());
+                    let below = bottom(v.iter_location(&b.end_iter())) - bottom(v.iter_location(&b.iter_at_mark(&b.get_insert())));
+                    a.set_value((a.upper() - f64::from(v.height() + below)).max(0.0));
+                }
+                gtk::glib::ControlFlow::Break
+            });
+        });
+    }
+    page
+}
+
+/// A page that may be less tall than what is on it.
+fn scrolls(w: &impl IsA<gtk::Widget>) -> gtk::ScrolledWindow {
+    gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).child(w).build()
 }

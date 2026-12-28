@@ -86,7 +86,8 @@ pub struct Composer {
     mention_toggle: gtk::ToggleButton,
     files_box: gtk::Box,
     suggest: gtk::ListBox,
-    suggest_rev: gtk::Revealer,
+    pub suggest_rev: gtk::Revealer,
+    pub field: gtk::ScrolledWindow,
     state: Rc<RefCell<State>>,
     /// False: you can't write here.
     open: Cell<bool>,
@@ -192,6 +193,7 @@ impl Composer {
         let ph = gtk::Label::builder().label(&placeholder).css_classes(["composer-placeholder"]).xalign(0.0).can_target(false).ellipsize(gtk::pango::EllipsizeMode::End).build();
         let field_over = gtk::Overlay::new();
         let sc = gtk::ScrolledWindow::builder().hscrollbar_policy(gtk::PolicyType::Never).propagate_natural_height(true).max_content_height(140).child(&view).hexpand(true).build();
+        crate::ui::util::follows_width(&view);
         field_over.set_child(Some(&sc));
         field_over.add_overlay(&ph);
         field_over.set_hexpand(true);
@@ -212,6 +214,7 @@ impl Composer {
             files_box,
             suggest,
             suggest_rev,
+            field: sc,
             state: draft(c.as_ref().map_or(0, |c| c.me()), channel),
             open: Cell::new(true),
             channel,

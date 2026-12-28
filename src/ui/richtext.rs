@@ -86,6 +86,7 @@ impl Builder {
             .hexpand(true)
             .css_classes(["md"])
             .build();
+        crate::ui::util::follows_width(&view);
         let tags = buf.tag_table();
         let tag = |name: &str| gtk::TextTag::new(Some(name));
         let b = tag("b");
