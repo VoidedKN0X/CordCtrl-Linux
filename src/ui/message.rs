@@ -118,7 +118,7 @@ fn reply_line(win: &Window, guild: Option<Id>, m: &Message) -> Option<gtk::Widge
             row.append(&gtk::Label::builder().label(text).ellipsize(gtk::pango::EllipsizeMode::End).xalign(0.0).hexpand(true).css_classes(["msg-reply-text"]).build());
         }
         None => {
-            row.append(&gtk::Label::builder().label(t("Original message was deleted")).css_classes(["msg-reply-text"]).build());
+            row.append(&gtk::Label::builder().label(t("Original message was deleted")).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["msg-reply-text"]).build());
         }
     }
     let b = gtk::Button::builder().child(&row).css_classes(["flat", "reply-button"]).build();
