@@ -4,6 +4,10 @@ What changed in each release of CordCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CordCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.17 (2026-12-28)
+
+With the phone on its side and the keyboard open, the message field stays on the screen: suggestions, the top bar and in the end the messages make room, and come back afterwards. After turning the phone, the last lines of a long message are no longer missing. In large text, long button texts take two lines instead of being cut off. The key your sign-in is encrypted with is now read back from the keyring before it is used. A rare case in which the app wouldn't have opened is gone; it was found by reading the code and never seen in CordCtrl. Tested on a PC with the phone's system, with a stand-in for Discord: writing at every window height, upright and sideways, in normal and large text. On a Fairphone 6: writing and sending in a chat, and the update with an app PIN from a test build of the 1.0.16 code, with a change of the PIN and a restart. Writing sideways with the phone's own keyboard was not tried, and Discord itself neither.
+
 ## v1.0.16 (2026-12-28)
 
 A status that Discord refuses, a custom status too, no longer stays on screen as if it had worked: the one from before comes back, with a message. The same goes for a refused "Mark unread". A message that comes in no longer moves the keyboard's place on a server's page after you folded a section. Tried on a PC with the phone's system and on a Fairphone 6, both with a stand-in for Discord: a refused status, a custom status that is taken and its removal refused, "Mark unread" refused and taken, a section folded with a message coming in after it; on the phone also the update with an app PIN, from a test build of the 1.0.15 code; on the PC also a status that is taken and a newer one chosen before the refusal arrives. Discord itself was not tried.
