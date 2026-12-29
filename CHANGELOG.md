@@ -4,6 +4,10 @@ What changed in each release of CordCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CordCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.18 (2026-12-29)
+
+In a conversation shorter than the screen, a second message in a row did not appear until the next one came, and after deleting a message the texts of all others were gone; now every message is shown at once. Lists that could not be loaded say so and have a Retry button. Conversations and lists keep less in memory: rows that were drawn anew stayed in memory (in a test on a PC, 15 MB for 24 times, now none). A long new forum post scrolls along while you type, and in a low window the field you type in comes back into sight when you turn the phone. Tested on a PC with the phone's system and a stand-in for the server, at normal and double text size; on a Fairphone 6 messages one after another in a short conversation, the menu of a message, and the update from 1.0.17 with an app PIN, a change of the PIN and a restart were also checked.
+
 ## v1.0.17 (2026-12-28)
 
 With the phone on its side and the keyboard open, the message field stays on the screen: suggestions, the top bar and in the end the messages make room, and come back afterwards. After turning the phone, the last lines of a long message are no longer missing. In large text, long button texts take two lines instead of being cut off. The key your sign-in is encrypted with is now read back from the keyring before it is used. A rare case in which the app wouldn't have opened is gone; it was found by reading the code and never seen in CordCtrl. Tested on a PC with the phone's system, with a stand-in for Discord: writing at every window height, upright and sideways, in normal and large text. On a Fairphone 6: writing and sending in a chat, and the update with an app PIN from a test build of the 1.0.16 code, with a change of the PIN and a restart. Writing sideways with the phone's own keyboard was not tried, and Discord itself neither.
