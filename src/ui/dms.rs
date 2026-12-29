@@ -87,13 +87,16 @@ fn dm_menu(win: &Window, channel: Id) {
     }
 }
 
-fn fill(win: &Window, list: &gtk::ListBox, empty: &gtk::Widget) {
+fn fill(win: &Window, list: &gtk::ListBox, empty: &gtk::Box) {
     while let Some(ch) = list.first_child() {
         list.remove(&ch);
     }
     let Some(c) = Client::current() else { return };
     let ids = c.store().private_list();
-    empty.set_visible(ids.is_empty() && c.ready());
+    widgets::clear(empty);
+    if ids.is_empty() {
+        empty.append(&widgets::empty_once_loaded(&c, "cordctrl-chat-symbolic", t("No messages yet"), Some(t("Start one with the pencil button."))));
+    }
     list.set_visible(!ids.is_empty());
     for id in ids {
         list.append(&dm_row(win, &c, id));
@@ -106,8 +109,7 @@ pub fn tab(win: &Window) -> (gtk::Widget, Option<gtk::Widget>) {
     body.set_margin_bottom(widgets::BOTTOM_CLEARANCE);
     body.append(&gtk::Label::builder().label(t("Messages")).xalign(0.0).css_classes(["tab-title"]).build());
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list", "group-body"]).build();
-    let empty: gtk::Widget = widgets::empty("cordctrl-chat-symbolic", t("No messages yet"), Some(t("Start one with the pencil button."))).upcast();
-    empty.set_visible(false);
+    let empty = gtk::Box::new(gtk::Orientation::Vertical, 0);
     body.append(&list);
     body.append(&empty);
     let refill = {
@@ -119,6 +121,7 @@ pub fn tab(win: &Window) -> (gtk::Widget, Option<gtk::Widget>) {
     if let Some(c) = Client::current() {
         c.subscribe(&list, move |u| match u {
             Up::Change(Change::Everything | Change::Private | Change::Relationships) => refill(),
+            Up::Failed if Client::current().is_some_and(|c| !c.ready()) => refill(),
             Up::Change(Change::Unread(ch)) | Up::Change(Change::Channel(ch)) => {
                 if Client::current().is_some_and(|c| c.store().channels.get(ch).is_some_and(|x| x.is_private())) {
                     refill();

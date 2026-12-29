@@ -182,7 +182,7 @@ fn fill(win: &Window, guild: Id, body: &gtk::Box) {
         body.append(&l);
     }
     if sections.is_empty() {
-        body.append(&widgets::empty("cordctrl-hash-symbolic", t("No channels you can see"), None));
+        body.append(&widgets::empty_once_loaded(&c, "cordctrl-hash-symbolic", t("No channels you can see"), None));
         return;
     }
     for s in sections {
@@ -259,6 +259,7 @@ pub fn open(win: &Window, guild: Id) {
         let relevant = match u {
             Up::Change(Change::Guild(g)) => *g == guild,
             Up::Change(Change::Everything | Change::Settings) => true,
+            Up::Failed => !c.ready(),
             Up::Change(Change::Voice(g)) => *g == Some(guild),
             Up::Change(Change::Unread(ch) | Change::Channel(ch)) => c.store().channels.get(ch).and_then(|x| x.guild_id) == Some(guild),
             _ => false,

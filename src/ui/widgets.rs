@@ -9,6 +9,8 @@ use std::rc::Rc;
 use adw::prelude::*;
 use gtk::glib;
 
+use cordcore::discord::gateway::ConnState;
+
 use crate::i18n::t;
 use crate::ui::window::Window;
 
@@ -349,6 +351,27 @@ pub fn empty(icon: &str, title: &str, body: Option<&str>) -> adw::StatusPage {
     }
     s.add_css_class("compact");
     s
+}
+
+/// The same where what is shown comes with the connection: until that was there once, nothing can be said to be missing.
+pub fn empty_once_loaded(c: &crate::client::Client, icon: &str, title: &str, body: Option<&str>) -> adw::StatusPage {
+    if c.ready() {
+        return empty(icon, title, body);
+    }
+    if on_its_way(c) {
+        return empty(icon, t("Connecting…"), None);
+    }
+    let why = Some(t("It shows up here once CordCtrl is connected to Discord."));
+    if matches!(c.conn(), ConnState::AuthFailed | ConnState::Stopped) {
+        return empty("dialog-warning-symbolic", t("Couldn't load this"), why);
+    }
+    let c = c.clone();
+    empty_with_button("dialog-warning-symbolic", t("Couldn't load this"), why, t("Retry"), move || c.connect_now())
+}
+
+/// The first load is still running: no try has failed yet, or it is connected and nothing came in yet.
+pub fn on_its_way(c: &crate::client::Client) -> bool {
+    !c.ready() && !c.failed()
 }
 
 pub fn empty_with_button(icon: &str, title: &str, body: Option<&str>, button: &str, on: impl Fn() + 'static) -> adw::StatusPage {

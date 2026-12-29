@@ -29,6 +29,8 @@ pub enum Up {
     Change(Change),
     /// The connection state changed.
     Conn,
+    /// Whether the last try to connect failed changed: once, not at every new try.
+    Failed,
 }
 
 pub struct Inner {
@@ -36,6 +38,8 @@ pub struct Inner {
     store: RefCell<Store>,
     gateway: RefCell<Option<Gateway>>,
     conn: RefCell<ConnState>,
+    /// The last try to connect failed. Stays so while it tries again, until it is connected.
+    failed: Cell<bool>,
     /// Weak: each screen keeps its own listener (release::tie), so a closed screen goes with it.
     listeners: RefCell<Vec<std::rc::Weak<dyn Fn(&Up)>>>,
     viewing: Cell<Option<Id>>,
@@ -136,6 +140,7 @@ impl Client {
             store: RefCell::new(Store::new()),
             gateway: RefCell::new(None),
             conn: RefCell::new(ConnState::Connecting),
+            failed: Cell::new(false),
             listeners: RefCell::new(vec![]),
             viewing: Cell::new(None),
             subscribed: RefCell::new(HashSet::new()),
@@ -253,6 +258,11 @@ impl Client {
         self.0.store.borrow().me.id
     }
 
+    /// The last try to connect failed.
+    pub fn failed(&self) -> bool {
+        self.0.failed.get()
+    }
+
     pub fn ready(&self) -> bool {
         self.0.store.borrow().ready
     }
@@ -278,8 +288,16 @@ impl Client {
         match ev {
             Event::State(s) => {
                 let failed = s == ConnState::AuthFailed;
+                let lost = match s {
+                    ConnState::Connected => false,
+                    ConnState::Connecting => self.0.failed.get(),
+                    ConnState::Waiting(_) | ConnState::AuthFailed | ConnState::Stopped => true,
+                };
                 self.0.conn.replace(s);
                 self.emit(Up::Conn);
+                if self.0.failed.replace(lost) != lost {
+                    self.emit(Up::Failed);
+                }
                 if failed {
                     self.token_gone();
                 }
@@ -382,6 +400,13 @@ impl Client {
     }
 
     // ------------------------------------------------------------------ gateway commands
+
+    /// Tries again at once, where the next try would come after a wait.
+    pub fn connect_now(&self) {
+        if let Some(g) = self.0.gateway.borrow().as_ref() {
+            g.check();
+        }
+    }
 
     fn send(&self, op: u8, d: serde_json::Value) {
         if let Some(g) = self.0.gateway.borrow().as_ref() {

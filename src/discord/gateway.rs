@@ -147,6 +147,22 @@ async fn run(cfg: Config, mut cmds: mpsc::UnboundedReceiver<Cmd>, out: async_cha
             }
             Some(Outcome::Resume) | None => {}
         }
+        // What came while connecting: however often "try now" was asked, that is one more try, at once.
+        let mut again = false;
+        while let Ok(c) = cmds.try_recv() {
+            match c {
+                Cmd::Stop => {
+                    let _ = out.send(Event::State(ConnState::Stopped)).await;
+                    return;
+                }
+                Cmd::Check => again = true,
+                Cmd::Send(_) => {}
+            }
+        }
+        if again {
+            backoff = 1;
+            continue;
+        }
         // Wait before the next try (doubling up to a minute, with jitter), unless told to stop.
         let wait = backoff + rand::random::<u64>() % (backoff.max(2));
         backoff = (backoff * 2).min(60);
@@ -161,8 +177,11 @@ async fn run(cfg: Config, mut cmds: mpsc::UnboundedReceiver<Cmd>, out: async_cha
                         let _ = out.send(Event::State(ConnState::Stopped)).await;
                         return;
                     }
-                    // The network came back: try at once.
-                    Some(Cmd::Check) => break,
+                    // The network came back, or "Retry": try at once, and don't wait longer for it afterwards.
+                    Some(Cmd::Check) => {
+                        backoff = 1;
+                        break;
+                    }
                     Some(Cmd::Send(_)) => {}
                 }
             }

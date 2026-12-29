@@ -169,6 +169,7 @@ fn tab_bar(stack: &adw::ViewStack, tabs: &[(&'static str, &'static str, &'static
 
 pub fn page(win: &Window) -> adw::NavigationPage {
     let stack = adw::ViewStack::new();
+    stack.set_vhomogeneous(false);
     let tabs: [(&'static str, &'static str, &'static str); 3] = [
         ("servers", t("Servers"), "cordctrl-servers-symbolic"),
         ("dms", t("Messages"), "cordctrl-chat-symbolic"),
@@ -196,6 +197,7 @@ pub fn page(win: &Window) -> adw::NavigationPage {
     bar_blur.set_halign(gtk::Align::Center);
     bar_blur.set_valign(gtk::Align::End);
     overlay.add_overlay(&bar_blur);
+    crate::ui::room::bar(win.widget(), &bar_blur);
     // CORDCTRL_TEST_FRAMES=<s> (test builds): measures scrolling under the bar.
     #[cfg(feature = "testhooks")]
     crate::ui::frametest::schedule(&stack, "CORDCTRL_TEST_FRAMES");

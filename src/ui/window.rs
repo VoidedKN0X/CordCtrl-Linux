@@ -66,6 +66,8 @@ impl Window {
             report_state(w);
         });
         win.connect_visible_notify(report_state);
+        // Typing in a question goes on when the window gets lower or is turned (calm.rs).
+        crate::ui::calm::dialogs(&win);
         crate::ui::release::watch(&win, &nav);
         let this = Self(Rc::new(Inner { win, nav, toasts, said: RefCell::default(), tabs: RefCell::new(None) }));
         CURRENT.with(|c| c.replace(Some(this.clone())));

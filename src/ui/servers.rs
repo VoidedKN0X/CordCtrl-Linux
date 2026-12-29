@@ -76,14 +76,17 @@ pub fn guild_menu(win: &Window, g: Id) {
     list.set_margin_bottom(18);
 }
 
-fn fill(win: &Window, list: &gtk::ListBox, rows: &Rows, empty: &gtk::Widget) {
+fn fill(win: &Window, list: &gtk::ListBox, rows: &Rows, empty: &gtk::Box) {
     while let Some(ch) = list.first_child() {
         list.remove(&ch);
     }
     rows.borrow_mut().clear();
     let Some(c) = Client::current() else { return };
     let entries = c.store().guild_list();
-    empty.set_visible(entries.is_empty() && c.ready());
+    widgets::clear(empty);
+    if entries.is_empty() && !widgets::on_its_way(&c) {
+        empty.append(&widgets::empty_once_loaded(&c, "cordctrl-servers-symbolic", t("No servers yet"), Some(t("Servers you join in Discord show up here."))));
+    }
     list.set_visible(!entries.is_empty());
     for e in entries {
         match e {
@@ -144,8 +147,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
     body.set_margin_bottom(widgets::BOTTOM_CLEARANCE);
     body.append(&gtk::Label::builder().label(t("Servers")).xalign(0.0).css_classes(["tab-title"]).build());
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list", "group-body"]).build();
-    let empty: gtk::Widget = widgets::empty("cordctrl-servers-symbolic", t("No servers yet"), Some(t("Servers you join in Discord show up here."))).upcast();
-    empty.set_visible(false);
+    let empty = gtk::Box::new(gtk::Orientation::Vertical, 0);
     let loading = widgets::loading();
     body.append(&loading);
     body.append(&list);
@@ -154,7 +156,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
     let refill = {
         let (w, list, rows, empty, loading) = (win.clone(), list.clone(), rows.clone(), empty.clone(), loading.clone());
         move || {
-            loading.set_visible(Client::current().is_some_and(|c| !c.ready()));
+            loading.set_visible(Client::current().is_some_and(|c| widgets::on_its_way(&c)));
             fill(&w, &list, &rows, &empty);
         }
     };
@@ -164,6 +166,7 @@ pub fn tab(win: &Window) -> gtk::Widget {
         let rows = rows.clone();
         c.subscribe(&list, move |u| match u {
             Up::Change(Change::Everything | Change::Guilds | Change::Settings) => refill(),
+            Up::Failed if Client::current().is_some_and(|c| !c.ready()) => refill(),
             Up::Change(Change::Unread(ch)) => {
                 let Some(c) = Client::current() else { return };
                 let g = c.store().channels.get(ch).and_then(|x| x.guild_id);

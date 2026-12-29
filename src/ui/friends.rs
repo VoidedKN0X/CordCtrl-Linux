@@ -3,7 +3,9 @@
 
 use adw::prelude::*;
 
-use crate::client::Client;
+use cordcore::discord::state::Change;
+
+use crate::client::{Client, Up};
 use crate::i18n::t;
 use crate::ui::widgets;
 use crate::ui::window::Window;
@@ -53,8 +55,27 @@ pub fn open(win: &Window, title: &str) {
         }
     };
     fill("");
-    if c.store().friends().is_empty() {
-        body.append(&widgets::empty("system-users-symbolic", t("No friends yet"), Some(t("Add friends in the Discord app."))));
+    let none = gtk::Box::new(gtk::Orientation::Vertical, 0);
+    body.append(&none);
+    let show_none = move || {
+        widgets::clear(&none);
+        let Some(c) = Client::current() else { return };
+        if c.store().friends().is_empty() {
+            none.append(&widgets::empty_once_loaded(&c, "system-users-symbolic", t("No friends yet"), Some(t("Add friends in the Discord app."))));
+        }
+    };
+    show_none();
+    if !c.ready() {
+        // Opened before the connection was there: filled as soon as it is.
+        let (fill, entry) = (fill.clone(), entry.clone());
+        c.subscribe(&body, move |u| match u {
+            Up::Failed => show_none(),
+            Up::Change(Change::Everything) => {
+                show_none();
+                fill(&entry.text());
+            }
+            _ => {}
+        });
     }
     entry.connect_search_changed(move |e| fill(&e.text()));
     let (page, _) = widgets::page(title, &widgets::scroll(&body));
