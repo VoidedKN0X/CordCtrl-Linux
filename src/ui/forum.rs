@@ -153,6 +153,7 @@ pub fn new_post(win: &Window, forum: Id) {
     let text = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).css_classes(["ctrl-text", "post-text"]).height_request(140).top_margin(10).bottom_margin(10).left_margin(12).right_margin(12).build();
     text.update_property(&[gtk::accessible::Property::Label(t("Message"))]);
     body.append(&widgets::label(t("Message")));
+    crate::ui::util::follows_cursor(&text);
     body.append(&gtk::Frame::builder().child(&text).build());
     let chosen: Rc<RefCell<Vec<Id>>> = Rc::new(RefCell::new(vec![]));
     if !tags.is_empty() {

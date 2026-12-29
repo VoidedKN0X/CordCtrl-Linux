@@ -182,12 +182,16 @@ impl Chat {
 
     fn render_all(&self) {
         self.settled.set(gtk::glib::monotonic_time() + 1_500_000);
+        let before = self.last_message();
         widgets::clear_list(&self.list);
         self.rows.borrow_mut().clear();
         self.pending.borrow_mut().clear();
         let msgs = self.messages();
         let rows = self.rows_for(&msgs, None);
         for (_, r) in &rows {
+            if let Some(w) = r.child() {
+                crate::ui::richtext::keep_width(before.as_ref(), &w);
+            }
             self.list.append(r);
         }
         self.rows.replace(rows);
@@ -204,12 +208,23 @@ impl Chat {
         }
     }
 
+    fn last_message(&self) -> Option<gtk::Widget> {
+        self.rows.borrow().iter().rev().find_map(|(id, r)| (*id > 1).then(|| r.child()).flatten())
+    }
+
+    /// A message that comes under the others takes its text's width from the one above, or it was drawn without its text
+    /// while the conversation was shorter than the screen.
+    fn know_height(&self, new: &gtk::Widget) {
+        crate::ui::richtext::keep_width(self.last_message().as_ref(), new);
+    }
+
     fn add_pending(&self, nonce: &str) {
         let Some(c) = Client::current() else { return };
         let m = c.store().messages.get(&self.channel).and_then(|cm| cm.list.iter().find(|m| m.id == 0 && m.nonce_str().as_deref() == Some(nonce)).cloned());
         let Some(m) = m else { return };
         let failed = c.store().unsent.get(nonce).cloned();
         let w = crate::ui::message::build(&self.win, self.guild, &m, false, failed.as_deref());
+        self.know_height(&w);
         let r = row(&w);
         self.list.append(&r);
         self.pending.borrow_mut().insert(nonce.to_string(), r);
@@ -264,6 +279,9 @@ impl Chat {
         };
         let mut pos = total - pending_count;
         for (_, r) in &new_rows {
+            if let Some(w) = r.child() {
+                self.know_height(&w);
+            }
             self.list.insert(r, pos);
             pos += 1;
         }

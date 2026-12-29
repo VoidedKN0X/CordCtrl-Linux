@@ -571,6 +571,7 @@ pub fn clear(b: &gtk::Box) {
     let_go(b.upcast_ref());
     while let Some(c) = b.first_child() {
         b.remove(&c);
+        crate::ui::release::removed(&c);
     }
 }
 
@@ -597,5 +598,6 @@ pub fn clear_list(l: &gtk::ListBox) {
     let_go(l.upcast_ref());
     while let Some(c) = l.first_child() {
         l.remove(&c);
+        crate::ui::release::removed(&c);
     }
 }

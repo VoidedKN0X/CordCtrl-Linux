@@ -40,7 +40,7 @@ impl Window {
         let nav = adw::NavigationView::new();
         let toasts = adw::ToastOverlay::new();
         toasts.set_child(Some(&nav));
-        let win = adw::ApplicationWindow::builder().application(app).title("CordCtrl").default_width(400).default_height(800).width_request(360).height_request(140).build();
+        let win = adw::ApplicationWindow::builder().application(app).title("CordCtrl").default_width(400).default_height(800).width_request(360).height_request(120).build();
         crate::ui::cover::install(&win, &toasts);
         crate::ui::widgets::watch_press(&win);
         win.connect_close_request(|w| {
@@ -68,6 +68,7 @@ impl Window {
         win.connect_visible_notify(report_state);
         // Typing in a question goes on when the window gets lower or is turned (calm.rs).
         crate::ui::calm::dialogs(&win);
+        crate::ui::inview::pages(&win);
         crate::ui::release::watch(&win, &nav);
         let this = Self(Rc::new(Inner { win, nav, toasts, said: RefCell::default(), tabs: RefCell::new(None) }));
         CURRENT.with(|c| c.replace(Some(this.clone())));

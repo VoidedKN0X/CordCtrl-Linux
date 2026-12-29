@@ -79,6 +79,7 @@ pub fn guild_menu(win: &Window, g: Id) {
 fn fill(win: &Window, list: &gtk::ListBox, rows: &Rows, empty: &gtk::Box) {
     while let Some(ch) = list.first_child() {
         list.remove(&ch);
+        crate::ui::release::removed(&ch);
     }
     rows.borrow_mut().clear();
     let Some(c) = Client::current() else { return };

@@ -90,6 +90,7 @@ fn dm_menu(win: &Window, channel: Id) {
 fn fill(win: &Window, list: &gtk::ListBox, empty: &gtk::Box) {
     while let Some(ch) = list.first_child() {
         list.remove(&ch);
+        crate::ui::release::removed(&ch);
     }
     let Some(c) = Client::current() else { return };
     let ids = c.store().private_list();
