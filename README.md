@@ -128,7 +128,13 @@ the release notes, and check where it was built with the [GitHub CLI](https://cl
 
 ## Privacy
 
-CordCtrl has no server of its own and no analytics. It only talks to the servers and services you set up or that the app is for, and sends your data, sign-ins and keys nowhere else.
+CordCtrl has no server of its own and no analytics. It only talks to:
+
+- **Discord**: its site, API, Gateway and picture servers
+- **hCaptcha**, only when Discord asks for a CAPTCHA, to show it
+
+Pictures in link previews come through Discord, never from the linked site. The links on the You page
+and the links you tap open in your browser.
 
 ## Security
 
