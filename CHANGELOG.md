@@ -4,6 +4,15 @@ What changed in each release of CordCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CordCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.20 (2026-12-30)
+
+**Fixed: the send button stays on the screen.** A poll, an embed or a button of a bot with a long part without spaces could make a chat wider than the screen, with the send button outside it. Such texts now go on in the next line. The same for long names on a profile and on the You page; a long role name ends in "...".
+"Forgot PIN?" now says rightly that your phone asks for its password, not for your fingerprint.
+
+**The app lock.** With a keyboard, Enter gives your PIN also when a digit button has the focus; before, it typed that digit. After "Forgot PIN?" and Cancel you can type at once. And "Forgot PIN?" erases nothing any more if you opened the app with your finger while your phone was still asking for its password.
+
+Tested on a PC with the phone's system and a made-up server: a chat with a poll, a link of 300 characters and a long file name in normal and very large text, upright, on its side and with the height an open keyboard leaves, with a message sent each time; the pages with long names in normal text, the pages in German and French in very large text; the PIN page with a keyboard, the PIN page and its questions in German and French in very large text upright and on its side; "Forgot PIN?" refused, agreed to, and agreed to after the app was opened by a made-up fingerprint. On a Fairphone 6: the update from an earlier build with a PIN, a wrong and the right PIN, "Forgot PIN?" refused, five starts while locked. Not tried: Discord itself, the phone's own password prompt and fingerprint reader.
+
 ## v1.0.19 (2026-12-29)
 
 "Mark unread" now lasts: the chat stays unread while you scroll in it, leave the app and come back, or lose the connection for a moment. Opening the chat again, sending something in it or "Mark as read" ends that. With a finger on a code block the chat scrolls instead of marking text. Tested with a real touch on a PC with the phone's system and a stand-in for Discord; on a Fairphone 6 "Mark unread" with scrolling and leaving the chat, and the update from 1.0.18 with PIN unlock and a restart were checked, with a mouse pointer instead of a finger. The real Discord was not used for testing.

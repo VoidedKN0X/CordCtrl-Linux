@@ -95,6 +95,12 @@
     <content_attribute id="social-info">mild</content_attribute>
   </content_rating>
   <releases>
+    <release version="1.0.20" date="2026-12-29">
+      <description>
+        <p>A poll, an embed or a button of a bot with a long part without spaces could make a chat wider than the screen, with the send button outside it. Such texts now go on in the next line. The same for long names on a profile and on the You page; a long role name ends in "...".</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/CordCtrl-Linux/releases/tag/v1.0.20</url>
+    </release>
     <release version="1.0.19" date="2026-12-29">
       <description>
         <p>"Mark unread" now lasts: the chat stays unread while you scroll in it, leave the app and come back, or lose the connection for a moment. Opening the chat again, sending something in it or "Mark as read" ends that. With a finger on a code block the chat scrolls instead of marking text. Tested with a real touch on a PC with the phone's system and a stand-in for Discord; on a Fairphone 6 "Mark unread" with scrolling and leaving the chat, and the update from 1.0.18 with PIN unlock and a restart were checked, with a mouse pointer instead of a finger. The real Discord was not used for testing.</p>
