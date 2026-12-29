@@ -17,13 +17,13 @@ use crate::ui::window::Window;
 fn post_card(win: &Window, forum: Option<&Channel>, th: &Channel, first: Option<&Message>) -> gtk::Widget {
     let card = gtk::Box::new(gtk::Orientation::Vertical, 6);
     card.add_css_class("found-card");
-    card.append(&gtk::Label::builder().label(th.name.clone().unwrap_or_default()).xalign(0.0).wrap(true).css_classes(["post-title"]).build());
+    card.append(&gtk::Label::builder().label(th.name.clone().unwrap_or_default()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["post-title"]).build());
     if let Some(f) = forum {
         let tags: Vec<String> = th.applied_tags.iter().filter_map(|t| f.available_tags.iter().find(|x| x.id == *t)).map(|t| format!("{} {}", t.emoji_name.clone().unwrap_or_default(), t.name).trim().to_string()).collect();
         if !tags.is_empty() {
             let fb = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).max_children_per_line(5).row_spacing(4).column_spacing(4).build();
             for tg in tags {
-                fb.insert(&gtk::Label::builder().label(tg).css_classes(["chip"]).build(), -1);
+                fb.insert(&gtk::Label::builder().tooltip_text(&tg).label(tg).max_width_chars(28).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["chip"]).build(), -1);
             }
             card.append(&fb);
         }
@@ -32,7 +32,7 @@ fn post_card(win: &Window, forum: Option<&Channel>, th: &Channel, first: Option<
         let r = gtk::Box::new(gtk::Orientation::Horizontal, 8);
         r.append(&widgets::avatar(&m.author, 22, None));
         let text = crate::ui::richtext::plain(&m.content, th.guild_id);
-        r.append(&gtk::Label::builder().label(if text.is_empty() { m.author.display_name().to_string() } else { text }).xalign(0.0).hexpand(true).lines(3).wrap(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["found-text"]).build());
+        r.append(&gtk::Label::builder().label(if text.is_empty() { m.author.display_name().to_string() } else { text }).xalign(0.0).hexpand(true).lines(3).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["found-text"]).build());
         card.append(&r);
     }
     let meta = gtk::Box::new(gtk::Orientation::Horizontal, 10);

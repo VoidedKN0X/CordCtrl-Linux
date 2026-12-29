@@ -120,7 +120,7 @@ pub fn voice_sheet(win: &Window, channel: Id) {
             if let Some(u) = st.user(v.user_id) {
                 r.append(&widgets::avatar(u, 32, None));
             }
-            r.append(&gtk::Label::builder().label(st.display_name(g, v.user_id)).xalign(0.0).build());
+            r.append(&gtk::Label::builder().label(st.display_name(g, v.user_id)).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).build());
             body.append(&r);
         }
     }

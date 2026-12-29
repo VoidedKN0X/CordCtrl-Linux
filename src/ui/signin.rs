@@ -310,7 +310,7 @@ fn start_qr(win: &Window, area: &gtk::Box, page: &adw::NavigationPage) {
                 Step::Scanned { id, username, avatar } => {
                     let u = cordcore::discord::model::User { id: id.parse().unwrap_or(0), username: username.clone(), avatar, ..Default::default() };
                     area.append(&widgets::avatar(&u, 80, None));
-                    area.append(&gtk::Label::builder().label(&username).css_classes(["profile-name"]).build());
+                    area.append(&gtk::Label::builder().label(&username).justify(gtk::Justification::Center).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["profile-name"]).build());
                     area.append(&widgets::text(t("Confirm the sign-in on your other phone."), &["dim-label"]));
                 }
                 Step::Token(token) => {

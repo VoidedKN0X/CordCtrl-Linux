@@ -72,7 +72,6 @@
 "Couldn't search": "Zoeken mislukt",
 "Couldn't send: {a0}. Long-press to retry or delete.": "Versturen mislukt: {a0}. Houd ingedrukt om opnieuw te proberen of te verwijderen.",
 "Couldn't set up fingerprint unlock": "Kon ontgrendelen met vingerafdruk niet instellen",
-"Couldn't show the screen lock prompt": "Kon de schermvergrendeling niet tonen",
 "Couldn't unlock with your fingerprint. Use your PIN.": "Ontgrendelen met je vingerafdruk lukte niet. Gebruik je pincode.",
 "Custom status": "Eigen status",
 "Dark": "Donker",
@@ -279,7 +278,7 @@
 "That channel is gone.": "Dat kanaal bestaat niet meer.",
 "That file is too big for Discord.": "Dat bestand is te groot voor Discord.",
 "That message is gone.": "Dat bericht bestaat niet meer.",
-"The PIN can't be recovered. CordCtrl will turn the lock off, sign you out of Discord on this phone and delete its cached pictures. If your phone has a fingerprint, you'll confirm with it first.": "De pincode kan niet hersteld worden. CordCtrl zet de vergrendeling uit, meldt je af bij Discord op deze telefoon en verwijdert de opgeslagen afbeeldingen. Heeft je telefoon een vingerafdruk, dan bevestig je eerst daarmee.",
+"The PIN can't be recovered. CordCtrl will turn the lock off, sign you out of Discord on this phone and delete its cached pictures. You'll confirm with your phone's password first.": "De pincode kan niet hersteld worden. CordCtrl zet de vergrendeling uit, meldt je af bij Discord op deze telefoon en verwijdert de opgeslagen afbeeldingen. Je bevestigt eerst met het wachtwoord van je telefoon.",
 "The PIN is still needed after a restart and every 72 hours.": "De pincode blijft nodig na een herstart en elke 72 uur.",
 "The PINs didn't match. Start again.": "De pincodes kwamen niet overeen. Begin opnieuw.",
 "The code stopped working: {a0}": "De code werkt niet meer: {a0}",
@@ -415,5 +414,7 @@
 "This sign-in can't be read any more. Sign in again.": "Deze aanmelding kan niet meer worden gelezen. Meld je opnieuw aan.",
 "Maybe sent": "Misschien verstuurd",
 "Discord didn't answer, so it isn't known whether this was sent. Look in the chat first. Long-press to retry or delete.": "Discord antwoordde niet, dus het is niet zeker of dit is verstuurd. Kijk eerst in de chat. Houd ingedrukt om opnieuw te proberen of te verwijderen.",
-"Not known if it was done: no answer. Check before you repeat it.": "Niet zeker of het gebeurd is: geen antwoord. Kijk dat eerst na."
+"Not known if it was done: no answer. Check before you repeat it.": "Niet zeker of het gebeurd is: geen antwoord. Kijk dat eerst na.",
+"Confirm with your phone's password": "Bevestig met het wachtwoord van je telefoon",
+"Couldn't confirm it's you. Nothing was deleted.": "Kon niet bevestigen dat jij het bent. Er is niets verwijderd."
 }

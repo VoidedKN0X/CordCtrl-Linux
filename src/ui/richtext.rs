@@ -397,7 +397,7 @@ fn render_blocks(blocks: &[Block], ctx: &Ctx, jumbo: bool) -> gtk::Widget {
                 let frame = gtk::Box::new(gtk::Orientation::Vertical, 2);
                 frame.add_css_class("md-codeblock");
                 if let Some(lang) = lang {
-                    frame.append(&gtk::Label::builder().label(lang).xalign(0.0).css_classes(["md-lang"]).build());
+                    frame.append(&gtk::Label::builder().label(lang).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["md-lang"]).build());
                 }
                 frame.append(&sc);
                 col.append(&frame);

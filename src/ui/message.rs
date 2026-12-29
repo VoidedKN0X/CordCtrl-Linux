@@ -110,7 +110,7 @@ fn reply_line(win: &Window, guild: Option<Id>, m: &Message) -> Option<gtk::Widge
         Some(orig) => {
             row.append(&widgets::avatar(&orig.author, 16, None));
             let name = widgets::name_of(guild, orig.author.id);
-            row.append(&gtk::Label::builder().label(format!("@{name}")).css_classes(["msg-reply-author"]).build());
+            row.append(&gtk::Label::builder().label(format!("@{name}")).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["msg-reply-author"]).build());
             let mut text = richtext::plain(&orig.content, guild);
             if text.trim().is_empty() {
                 text = if orig.attachments.is_empty() { t("Click to see the message").to_string() } else { t("Attachment").to_string() };
@@ -188,7 +188,7 @@ fn file_chip(win: &Window, a: &Attachment) -> gtk::Widget {
     let icon = if a.is_audio() { "audio-x-generic-symbolic" } else { "text-x-generic-symbolic" };
     row.append(&gtk::Image::builder().icon_name(icon).pixel_size(28).build());
     let col = gtk::Box::new(gtk::Orientation::Vertical, 2);
-    col.append(&gtk::Label::builder().label(&a.filename).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::Middle).css_classes(["file-name"]).build());
+    col.append(&gtk::Label::builder().label(&a.filename).tooltip_text(&a.filename).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::Middle).css_classes(["file-name"]).build());
     col.append(&gtk::Label::builder().label(crate::ui::util::size(a.size)).xalign(0.0).css_classes(["dim-label", "caption"]).build());
     col.set_hexpand(true);
     row.append(&col);
@@ -289,14 +289,14 @@ fn embed(win: &Window, guild: Option<Id>, m: &Message, e: &Embed, idx: usize) ->
     col.set_hexpand(true);
     card.append(&col);
     if let Some(p) = e.provider.as_ref().and_then(|p| p.name.clone()) {
-        col.append(&gtk::Label::builder().label(p).xalign(0.0).css_classes(["embed-provider"]).build());
+        col.append(&gtk::Label::builder().label(p).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["embed-provider"]).build());
     }
     if let Some(a) = &e.author {
         let r = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         if let Some(icon) = a.proxy_icon_url.as_ref() {
             r.append(&crate::data::images::image(icon, 20));
         }
-        r.append(&gtk::Label::builder().label(&a.name).xalign(0.0).wrap(true).css_classes(["embed-author"]).build());
+        r.append(&gtk::Label::builder().label(&a.name).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["embed-author"]).build());
         col.append(&r);
     }
     if let Some(title) = &e.title {
@@ -319,7 +319,7 @@ fn embed(win: &Window, guild: Option<Id>, m: &Message, e: &Embed, idx: usize) ->
         let (mut row, mut colx) = (0, 0);
         for fl in &e.fields {
             let cell = gtk::Box::new(gtk::Orientation::Vertical, 2);
-            cell.append(&gtk::Label::builder().label(&fl.name).xalign(0.0).wrap(true).css_classes(["embed-field-name"]).build());
+            cell.append(&gtk::Label::builder().label(&fl.name).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["embed-field-name"]).build());
             cell.append(&richtext::render(&fl.value, &ctx));
             if !fl.inline || colx >= 2 {
                 if colx > 0 {
@@ -366,7 +366,7 @@ fn embed(win: &Window, guild: Option<Id>, m: &Message, e: &Embed, idx: usize) ->
             }
             text.push_str(&crate::ui::util::message_time(ts));
         }
-        r.append(&gtk::Label::builder().label(text).xalign(0.0).wrap(true).css_classes(["embed-footer"]).build());
+        r.append(&gtk::Label::builder().label(text).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["embed-footer"]).build());
         col.append(&r);
     }
     card.upcast()
@@ -419,7 +419,7 @@ fn components(win: &Window, guild: Option<Id>, m: &Message, list: &[Value], col:
                             let emoji = b.get("emoji").and_then(|e| e.get("name")).and_then(|n| n.as_str()).unwrap_or_default();
                             let text = if emoji.is_empty() { label } else if label.is_empty() { emoji.to_string() } else { format!("{emoji} {label}") };
                             let style = b.get("style").and_then(|s| s.as_u64()).unwrap_or(2);
-                            let btn = gtk::Button::builder().label(text).css_classes(["component-button"]).build();
+                            let btn = gtk::Button::builder().tooltip_text(&text).label(text).can_shrink(true).css_classes(["component-button"]).build();
                             btn.add_css_class(match style {
                                 1 => "primary",
                                 3 => "success",
@@ -447,7 +447,7 @@ fn components(win: &Window, guild: Option<Id>, m: &Message, list: &[Value], col:
                                 .iter()
                                 .map(|o| (o.get("value").and_then(|v| v.as_str()).unwrap_or_default().to_string(), o.get("label").and_then(|v| v.as_str()).unwrap_or_default().to_string()))
                                 .collect();
-                            let btn = gtk::Button::builder().label(&placeholder).css_classes(["component-button", "secondary"]).build();
+                            let btn = gtk::Button::builder().label(&placeholder).tooltip_text(&placeholder).can_shrink(true).css_classes(["component-button", "secondary"]).build();
                             let (w, m2) = (win.clone(), m.clone());
                             let custom = b.get("custom_id").and_then(|u| u.as_str()).unwrap_or_default().to_string();
                             btn.set_sensitive(!opts.is_empty());
@@ -510,7 +510,7 @@ fn poll(win: &Window, m: &Message, col: &gtk::Box) {
     let Some(pl) = &m.poll else { return };
     let card = gtk::Box::new(gtk::Orientation::Vertical, 8);
     card.add_css_class("poll");
-    card.append(&gtk::Label::builder().label(pl.question.text.clone().unwrap_or_default()).xalign(0.0).wrap(true).css_classes(["poll-question"]).build());
+    card.append(&gtk::Label::builder().label(pl.question.text.clone().unwrap_or_default()).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["poll-question"]).build());
     let counts = pl.results.clone().unwrap_or_default();
     let total: u32 = counts.answer_counts.iter().map(|a| a.count).sum();
     let voted = counts.answer_counts.iter().any(|a| a.me_voted);
@@ -521,7 +521,7 @@ fn poll(win: &Window, m: &Message, col: &gtk::Box) {
         let row = gtk::Box::new(gtk::Orientation::Vertical, 4);
         let head = gtk::Box::new(gtk::Orientation::Horizontal, 6);
         let emoji = a.poll_media.emoji.as_ref().and_then(|e| e.name.clone()).filter(|_| a.poll_media.emoji.as_ref().is_some_and(|e| e.id.is_none())).unwrap_or_default();
-        head.append(&gtk::Label::builder().label(format!("{emoji} {}", a.poll_media.text.clone().unwrap_or_default()).trim()).xalign(0.0).hexpand(true).wrap(true).build());
+        head.append(&gtk::Label::builder().label(format!("{emoji} {}", a.poll_media.text.clone().unwrap_or_default()).trim()).xalign(0.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).build());
         if voted || ended {
             let pct = if total > 0 { n * 100 / total } else { 0 };
             head.append(&gtk::Label::builder().label(format!("{pct}%")).css_classes(["numeric", "dim-label"]).build());
@@ -648,7 +648,7 @@ fn content(win: &Window, guild: Option<Id>, m: &Message, col: &gtk::Box) {
     }
     for s in &m.sticker_items {
         if s.format_type == 3 {
-            col.append(&gtk::Label::builder().label(f("Sticker: {a0}", &[("a0", &s.name)])).xalign(0.0).css_classes(["chip"]).halign(gtk::Align::Start).build());
+            col.append(&gtk::Label::builder().label(f("Sticker: {a0}", &[("a0", &s.name)])).tooltip_text(&s.name).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["chip"]).halign(gtk::Align::Start).build());
         } else {
             let pic = gtk::Picture::builder().content_fit(gtk::ContentFit::Contain).can_shrink(true).halign(gtk::Align::Start).build();
             pic.set_size_request(140, 140);
@@ -744,7 +744,7 @@ pub fn build(win: &Window, guild: Option<Id>, m: &Message, grouped: bool, failed
     content(win, guild, m, &col);
     if let Some(u) = failed {
         let why = if u.maybe { t("Discord didn't answer, so it isn't known whether this was sent. Look in the chat first. Long-press to retry or delete.").to_string() } else { f("Couldn't send: {a0}. Long-press to retry or delete.", &[("a0", &u.error)]) };
-        let l = gtk::Label::builder().label(why).xalign(0.0).wrap(true).css_classes(["error-text", "caption"]).build();
+        let l = gtk::Label::builder().label(why).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["error-text", "caption"]).build();
         col.append(&l);
     }
     row.append(&col);

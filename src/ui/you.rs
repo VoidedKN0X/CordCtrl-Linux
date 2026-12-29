@@ -107,8 +107,8 @@ fn fill(win: &Window, body: &gtk::Box) {
     let head = gtk::Box::new(gtk::Orientation::Vertical, 8);
     head.add_css_class("you-head");
     head.append(&widgets::avatar(&me, 96, Some(&status)));
-    head.append(&gtk::Label::builder().label(me.display_name()).css_classes(["profile-name"]).build());
-    head.append(&gtk::Label::builder().label(me.tag()).css_classes(["dim-label"]).build());
+    head.append(&gtk::Label::builder().label(me.display_name()).justify(gtk::Justification::Center).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["profile-name"]).build());
+    head.append(&gtk::Label::builder().label(me.tag()).justify(gtk::Justification::Center).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).css_classes(["dim-label"]).build());
     body.append(&head);
     let g = Group::new(Some(t("Status")));
     let w = win.clone();

@@ -72,7 +72,6 @@
 "Couldn't search": "Suche fehlgeschlagen",
 "Couldn't send: {a0}. Long-press to retry or delete.": "Senden fehlgeschlagen: {a0}. Lange drücken zum Wiederholen oder Löschen.",
 "Couldn't set up fingerprint unlock": "Konnte Fingerabdruck-Entsperrung nicht einrichten",
-"Couldn't show the screen lock prompt": "Konnte die Bildschirmsperre nicht anzeigen",
 "Couldn't unlock with your fingerprint. Use your PIN.": "Entsperren mit Fingerabdruck fehlgeschlagen. Nutze deine PIN.",
 "Custom status": "Eigener Status",
 "Dark": "Dunkel",
@@ -279,7 +278,7 @@
 "That channel is gone.": "Diesen Kanal gibt es nicht mehr.",
 "That file is too big for Discord.": "Diese Datei ist zu groß für Discord.",
 "That message is gone.": "Diese Nachricht gibt es nicht mehr.",
-"The PIN can't be recovered. CordCtrl will turn the lock off, sign you out of Discord on this phone and delete its cached pictures. If your phone has a fingerprint, you'll confirm with it first.": "Die PIN kann nicht wiederhergestellt werden. CordCtrl schaltet die Sperre aus, meldet dich auf diesem Telefon von Discord ab und löscht die zwischengespeicherten Bilder. Hat dein Telefon einen Fingerabdruck, bestätigst du zuerst damit.",
+"The PIN can't be recovered. CordCtrl will turn the lock off, sign you out of Discord on this phone and delete its cached pictures. You'll confirm with your phone's password first.": "Die PIN kann nicht wiederhergestellt werden. CordCtrl schaltet die Sperre aus, meldet dich auf diesem Telefon von Discord ab und löscht die zwischengespeicherten Bilder. Du bestätigst zuerst mit dem Passwort deines Telefons.",
 "The PIN is still needed after a restart and every 72 hours.": "Die PIN wird nach einem Neustart und alle 72 Stunden weiterhin gebraucht.",
 "The PINs didn't match. Start again.": "Die PINs stimmten nicht überein. Fang neu an.",
 "The code stopped working: {a0}": "Der Code funktioniert nicht mehr: {a0}",
@@ -415,5 +414,7 @@
 "This sign-in can't be read any more. Sign in again.": "Diese Anmeldung kann nicht mehr gelesen werden. Melde dich neu an.",
 "Maybe sent": "Vielleicht gesendet",
 "Discord didn't answer, so it isn't known whether this was sent. Look in the chat first. Long-press to retry or delete.": "Discord hat nicht geantwortet, daher ist nicht sicher, ob das gesendet wurde. Sieh erst im Chat nach. Lange drücken zum Wiederholen oder Löschen.",
-"Not known if it was done: no answer. Check before you repeat it.": "Unklar, ob es ausgeführt wurde: keine Antwort. Erst nachsehen."
+"Not known if it was done: no answer. Check before you repeat it.": "Unklar, ob es ausgeführt wurde: keine Antwort. Erst nachsehen.",
+"Confirm with your phone's password": "Bestätige mit dem Passwort deines Smartphones",
+"Couldn't confirm it's you. Nothing was deleted.": "Konnte nicht bestätigen, dass du es bist. Es wurde nichts gelöscht."
 }
