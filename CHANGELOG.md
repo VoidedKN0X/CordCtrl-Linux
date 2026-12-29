@@ -4,6 +4,10 @@ What changed in each release of CordCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CordCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.19 (2026-12-29)
+
+"Mark unread" now lasts: the chat stays unread while you scroll in it, leave the app and come back, or lose the connection for a moment. Opening the chat again, sending something in it or "Mark as read" ends that. With a finger on a code block the chat scrolls instead of marking text. Tested with a real touch on a PC with the phone's system and a stand-in for Discord; on a Fairphone 6 "Mark unread" with scrolling and leaving the chat, and the update from 1.0.18 with PIN unlock and a restart were checked, with a mouse pointer instead of a finger. The real Discord was not used for testing.
+
 ## v1.0.18 (2026-12-29)
 
 In a conversation shorter than the screen, a second message in a row did not appear until the next one came, and after deleting a message the texts of all others were gone; now every message is shown at once. Lists that could not be loaded say so and have a Retry button. Conversations and lists keep less in memory: rows that were drawn anew stayed in memory (in a test on a PC, 15 MB for 24 times, now none). A long new forum post scrolls along while you type, and in a low window the field you type in comes back into sight when you turn the phone. Tested on a PC with the phone's system and a stand-in for the server, at normal and double text size; on a Fairphone 6 messages one after another in a short conversation, the menu of a message, and the update from 1.0.17 with an app PIN, a change of the PIN and a restart were also checked.

@@ -95,6 +95,12 @@
     <content_attribute id="social-info">mild</content_attribute>
   </content_rating>
   <releases>
+    <release version="1.0.19" date="2026-12-29">
+      <description>
+        <p>"Mark unread" now lasts: the chat stays unread while you scroll in it, leave the app and come back, or lose the connection for a moment. Opening the chat again, sending something in it or "Mark as read" ends that. With a finger on a code block the chat scrolls instead of marking text. Tested with a real touch on a PC with the phone's system and a stand-in for Discord; on a Fairphone 6 "Mark unread" with scrolling and leaving the chat, and the update from 1.0.18 with PIN unlock and a restart were checked, with a mouse pointer instead of a finger. The real Discord was not used for testing.</p>
+      </description>
+      <url type="details">https://github.com/VoidedKN0X/CordCtrl-Linux/releases/tag/v1.0.19</url>
+    </release>
     <release version="1.0.18" date="2026-12-29">
       <description>
         <p>In a conversation shorter than the screen, a second message in a row did not appear until the next one came, and after deleting a message the texts of all others were gone; now every message is shown at once. Lists that could not be loaded say so and have a Retry button. Conversations and lists keep less in memory: rows that were drawn anew stayed in memory (in a test on a PC, 15 MB for 24 times, now none). A long new forum post scrolls along while you type, and in a low window the field you type in comes back into sight when you turn the phone. Tested on a PC with the phone's system and a stand-in for the server, at normal and double text size; on a Fairphone 6 messages one after another in a short conversation, the menu of a message, and the update from 1.0.17 with an app PIN, a change of the PIN and a restart were also checked.</p>
