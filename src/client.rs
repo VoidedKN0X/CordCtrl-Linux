@@ -50,6 +50,8 @@ pub struct Inner {
     want_members: RefCell<HashMap<Id, HashSet<Id>>>,
     op8_at: RefCell<HashMap<Id, u64>>,
     window_active: Cell<bool>,
+    /// Marked unread by hand: the open chat doesn't mark these read again by itself. Opening the chat anew does.
+    kept_unread: RefCell<HashSet<Id>>,
 }
 
 #[derive(Clone)]
@@ -147,6 +149,7 @@ impl Client {
             typing_sent: RefCell::new(HashMap::new()),
             idle: Cell::new(false),
             hidden_at: Cell::new(None),
+            kept_unread: RefCell::new(HashSet::new()),
             want_members: RefCell::new(HashMap::new()),
             op8_at: RefCell::new(HashMap::new()),
             window_active: Cell::new(true),
@@ -342,6 +345,7 @@ impl Client {
     fn on_message(&self, m: &Message) {
         let me = self.me();
         if m.author.id == me {
+            self.keep_unread(m.channel_id, false);
             notify::withdraw(m.channel_id);
             return;
         }
@@ -455,9 +459,24 @@ impl Client {
         self.0.viewing.get()
     }
 
-    /// Marks a channel read up to its last message (`manual`: from a button, even if not viewed).
+    /// "Mark unread" was chosen (or ended: opened anew, refused).
+    pub fn keep_unread(&self, channel: Id, on: bool) {
+        let mut kept = self.0.kept_unread.borrow_mut();
+        if on {
+            kept.insert(channel);
+        } else {
+            kept.remove(&channel);
+        }
+    }
+
+    /// Marks a channel read up to its last message (`manual`: from a button, even if not viewed or marked unread by hand).
     pub fn ack(&self, channel: Id, manual: bool) {
-        let _ = manual;
+        if manual {
+            self.keep_unread(channel, false);
+        } else if self.0.kept_unread.borrow().contains(&channel) {
+            notify::withdraw(channel);
+            return;
+        }
         let last = self.0.store.borrow_mut().mark_read(channel);
         notify::withdraw(channel);
         let Some(last) = last else { return };

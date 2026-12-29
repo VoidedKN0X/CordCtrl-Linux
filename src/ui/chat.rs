@@ -570,6 +570,7 @@ pub fn open(win: &Window, channel: Id) {
 /// Opens a channel, at `around` (a message) or at the latest messages.
 pub fn open_at(win: &Window, channel: Id, around: Option<Id>) {
     let Some(c) = Client::current() else { return };
+    c.keep_unread(channel, false);
     let known = c.store().channels.get(&channel).cloned();
     let Some(ch) = known else {
         // A thread or DM not in memory yet (search results, links): ask Discord about it.

@@ -70,6 +70,7 @@ impl Window {
         crate::ui::calm::dialogs(&win);
         crate::ui::inview::pages(&win);
         crate::ui::release::watch(&win, &nav);
+        crate::ui::touchtext::install(&win);
         let this = Self(Rc::new(Inner { win, nav, toasts, said: RefCell::default(), tabs: RefCell::new(None) }));
         CURRENT.with(|c| c.replace(Some(this.clone())));
         this

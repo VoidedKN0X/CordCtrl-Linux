@@ -38,6 +38,7 @@ pub mod search;
 pub mod servers;
 pub mod settings;
 pub mod signin;
+pub mod touchtext;
 pub mod util;
 pub mod viewer;
 pub mod widgets;
