@@ -4,6 +4,16 @@ What changed in each release of CordCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CordCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.21 (2026-12-30)
+
+**The sign-in page fits in very large text:** both buttons ("Sign in with a QR code" and the one for Discord's page) show their whole text over more lines, also in German and French. So do the titles at the top of a page and the small headings between rows.
+
+**JPEG XL pictures aren't opened any more,** whatever their name says: a damaged one could keep a processor core busy until CordCtrl was closed. The usual empty place shows instead. An avatar in a notification passes the same check before your phone gets it.
+
+**The lock page on its side.** It starts at its top and goes back there after a wrong PIN, so "Wrong PIN" is in sight.
+
+Tested on a PC with the phone's system and a made-up server: 19 pages in German and French in very large text and with long names; a chat with damaged pictures; notifications with an avatar as PNG, WebP, GIF, moving WebP and moving PNG, and with damaged ones; the PIN page with a keyboard and by touch, upright and on its side, "Forgot PIN?" refused and agreed to; 400 starts, half of them locked. On a Fairphone 6, with the same made-up server: the update from 1.0.20 with a PIN, a wrong and the right PIN, "Forgot PIN?" refused, five starts while locked. Not tried: Discord itself, the phone's own password prompt and fingerprint reader.
+
 ## v1.0.20 (2026-12-30)
 
 **Fixed: the send button stays on the screen.** A poll, an embed or a button of a bot with a long part without spaces could make a chat wider than the screen, with the send button outside it. Such texts now go on in the next line. The same for long names on a profile and on the You page; a long role name ends in "...".
