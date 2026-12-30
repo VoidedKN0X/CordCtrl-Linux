@@ -46,7 +46,7 @@ fn channel_row(win: &Window, c: &Client, ch: &Channel, indent: bool) -> gtk::Wid
     }
     let icon = gtk::Image::builder().icon_name(channel_icon(ch)).pixel_size(18).css_classes(["channel-icon"]).build();
     row.append(&icon);
-    let name = gtk::Label::builder().label(ch.name.clone().unwrap_or_default()).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["channel-name"]).build();
+    let name = gtk::Label::builder().label(ch.name.clone().unwrap_or_default()).xalign(0.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(3).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["channel-name"]).build();
     row.append(&name);
     if ch.nsfw {
         row.append(&gtk::Label::builder().label(t("18+")).css_classes(["chip", "chip-error"]).valign(gtk::Align::Center).build());
@@ -194,7 +194,7 @@ fn fill(win: &Window, guild: Id, body: &gtk::Box) {
             let head = gtk::Box::new(gtk::Orientation::Horizontal, 6);
             let arrow = gtk::Image::from_icon_name(if closed { "pan-end-symbolic" } else { "pan-down-symbolic" });
             head.append(&arrow);
-            head.append(&gtk::Label::builder().label(cat.name.clone().unwrap_or_default().to_uppercase()).xalign(0.0).hexpand(true).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["category-name"]).build());
+            head.append(&gtk::Label::builder().label(cat.name.clone().unwrap_or_default().to_uppercase()).xalign(0.0).hexpand(true).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["category-name"]).build());
             let hb = gtk::Button::builder().child(&head).css_classes(["category-button"]).build();
             let rev = gtk::Revealer::builder().reveal_child(!closed).transition_type(gtk::RevealerTransitionType::SlideDown).child(&inner).build();
             let (cid, rev2, arrow2) = (cat.id, rev.clone(), arrow.clone());

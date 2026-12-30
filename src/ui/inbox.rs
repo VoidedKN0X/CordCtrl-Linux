@@ -27,7 +27,7 @@ pub fn message_card(win: &Window, m: &Message, show_place: bool) -> gtk::Widget 
             Some(g) => format!("#{} · {}", st.channel_name(m.channel_id), st.guilds.get(&g).map(|x| x.name.clone()).unwrap_or_default()),
             None => st.channel_name(m.channel_id),
         };
-        card.append(&gtk::Label::builder().label(place).xalign(0.0).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["found-place"]).build());
+        card.append(&gtk::Label::builder().label(place).xalign(0.0).wrap(true).wrap_mode(gtk::pango::WrapMode::WordChar).natural_wrap_mode(gtk::NaturalWrapMode::None).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["found-place"]).build());
     }
     let head = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     head.append(&widgets::avatar(&m.author, 28, None));
