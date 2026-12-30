@@ -6,7 +6,7 @@ This file follows the release list in the app's AppStream metadata (`data/com.vk
 
 ## v1.0.23 (2026-12-30)
 
-turning the app lock off could lose a sign-in saved at that very moment. It is now kept.
+**Fixed:** turning the app lock off could lose a sign-in saved at that very moment. It is now kept.
 
 **Better with large text:** the words in empty text fields are shown whole, and short messages no longer break a word.
 
@@ -65,11 +65,11 @@ A message that wasn't sent stays in its place until you send or delete it, also 
 
 ## v1.0.14 (2026-12-26)
 
-A message you were typing no longer disappears when you leave the chat: the text, and the message you were replying to, are there again when you come back, also after the app lock. An edit that couldn't be sent keeps its text. The text is only kept while CordCtrl runs, not on the phone's storage. The text field stays active after you tap Send. CordCtrl says so when a setting can't be saved, for example because the storage is full. The PIN pages opened from Settings have a back button, and turning on fingerprint unlock asks for your PIN first. A chat or page that another program asks for while CordCtrl is locked waits until you unlock it, and only the last one asked for opens. Only CordCtrl's own notifications can mark a channel as read; "Mark as read" on notifications from before this update does nothing. Tried on the phone with made-up data and a stand-in server: all of the above, and the update from 1.0.13 with a PIN. The fingerprint part was tried with a stand-in reader, not with a real finger. Kept texts after switching accounts were only checked by automatic tests; "Mark as read" after a restart, after signing out and after \"Forgot PIN?\" was not tried.
+**Fixed:** A message you were typing no longer disappears when you leave the chat: the text, and the message you were replying to, are there again when you come back, also after the app lock. An edit that couldn't be sent keeps its text. The text is only kept while CordCtrl runs, not on the phone's storage. The text field stays active after you tap Send. CordCtrl says so when a setting can't be saved, for example because the storage is full. The PIN pages opened from Settings have a back button, and turning on fingerprint unlock asks for your PIN first. A chat or page that another program asks for while CordCtrl is locked waits until you unlock it, and only the last one asked for opens. Only CordCtrl's own notifications can mark a channel as read; "Mark as read" on notifications from before this update does nothing. Tried on the phone with made-up data and a stand-in server: all of the above, and the update from 1.0.13 with a PIN. The fingerprint part was tried with a stand-in reader, not with a real finger. Kept texts after switching accounts were only checked by automatic tests; "Mark as read" after a restart, after signing out and after \"Forgot PIN?\" was not tried.
 
 ## v1.0.13 (2026-12-25)
 
-videos and voice messages now pause while the app is locked or another app is in front, and nothing is marked as read there. A change the server answers by sending it on to another page or address (sending, deleting, a setting) is no longer counted as done; the app says so. A damaged settings or lock file is kept under another name and you are told once; the app lock stays on and covers open dialogs too. The keys of the PIN page no longer move when a message appears.
+**Fixed:** videos and voice messages now pause while the app is locked or another app is in front, and nothing is marked as read there. A change the server answers by sending it on to another page or address (sending, deleting, a setting) is no longer counted as done; the app says so. A damaged settings or lock file is kept under another name and you are told once; the app lock stays on and covers open dialogs too. The keys of the PIN page no longer move when a message appears.
 
 **New:** haptic feedback in the same places as the Android version. It follows the phone's own feedback setting.
 
@@ -81,7 +81,7 @@ With large text the page no longer runs past the screen while the connection is 
 
 ## v1.0.11 (2026-12-24)
 
-when this phone's keyring doesn't answer at the start, CordCtrl no longer acts as if you were signed out. It says what is wrong, changes nothing and goes on by itself. A PIN that couldn't be checked doesn't count as a wrong one, the lock stays on while your sign-in can't be read, and the wait after wrong PINs no longer begins again when the app restarts. Also new on the You page: report a bug, source code, licence and support.
+**Fixed:** when this phone's keyring doesn't answer at the start, CordCtrl no longer acts as if you were signed out. It says what is wrong, changes nothing and goes on by itself. A PIN that couldn't be checked doesn't count as a wrong one, the lock stays on while your sign-in can't be read, and the wait after wrong PINs no longer begins again when the app restarts. Also new on the You page: report a bug, source code, licence and support.
 
 ## v1.0.10 (2026-12-23)
 
@@ -97,7 +97,7 @@ The statuses you can choose line up again, messages in Mentions, pinned messages
 
 ## v1.0.7 (2026-12-22)
 
-a Reply button on message notifications. It opens the chat ready to type: as a reply to that message in servers and group chats, as a plain message between two people.
+**New:** a Reply button on message notifications. It opens the chat ready to type: as a reply to that message in servers and group chats, as a plain message between two people.
 
 ## v1.0.6 (2026-12-22)
 
