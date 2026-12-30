@@ -4,6 +4,16 @@ What changed in each release of CordCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CordCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.23 (2026-12-30)
+
+turning the app lock off could lose a sign-in saved at that very moment. It is now kept.
+
+**Better with large text:** the words in empty text fields are shown whole, and short messages no longer break a word.
+
+**Better in German:** dates have their dot: "30. Dezember". The last line of the page about you is translated.
+
+Checked on a PC with the phone's system and made-up data: the app lock turned off while a sign-in was saved again and again; the pages in German and French with large text and long names; the app lock turned on and off with both keyring services; 400 starts one after another, half of them with the app lock on and half on one processor core. On a Fairphone 6: updated from the last version with an app PIN, a wrong and the right PIN, five starts. Not tried: a real finger on the screen.
+
 ## v1.0.22 (2026-12-30)
 
 **Fixed: a keyring that answers late.** If your phone's keyring still waits for its password when you type your PIN, the lock page now says "Waiting for the keyring" and CordCtrl opens by itself as soon as the password is given. Before, it gave up and you had to type the PIN again.
