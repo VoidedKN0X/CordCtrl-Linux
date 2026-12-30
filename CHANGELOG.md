@@ -4,6 +4,16 @@ What changed in each release of CordCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CordCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.22 (2026-12-30)
+
+**Fixed: a keyring that answers late.** If your phone's keyring still waits for its password when you type your PIN, the lock page now says "Waiting for the keyring" and CordCtrl opens by itself as soon as the password is given. Before, it gave up and you had to type the PIN again.
+
+**Fixed: buttons that broke a word in two**, such as "Message" on a profile and "Post" in German.
+
+**Long names:** channels, categories and the place of something found go on in a second line, channels at very large text also in a third. The name of the open tab is whole at very large text.
+
+Tested on a Fairphone 6: updating over 1.0.21 with an app PIN, a wrong and a right PIN, five starts from the lock page, and large text. The rest was seen in the same system on a PC, with a made-up server; the start was repeated 200 times there. Turning the phone itself and a finger on the screen were not tried.
+
 ## v1.0.21 (2026-12-30)
 
 **The sign-in page fits in very large text:** both buttons ("Sign in with a QR code" and the one for Discord's page) show their whole text over more lines, also in German and French. So do the titles at the top of a page and the small headings between rows.
