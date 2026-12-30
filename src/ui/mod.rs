@@ -40,6 +40,7 @@ pub mod settings;
 pub mod signin;
 pub mod touchtext;
 pub mod util;
+pub mod title_slot;
 pub mod viewer;
 pub mod widgets;
 pub mod window;

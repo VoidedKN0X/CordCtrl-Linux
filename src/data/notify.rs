@@ -106,6 +106,10 @@ fn id_for(channel: Id) -> String {
 fn icon_for(url: &str) -> Option<gio::Icon> {
     let p = super::images::disk_path(url);
     if p.exists() {
+        // (The phone's own shell reads this file: never one the app itself wouldn't open.)
+        if !crate::picsize::file_opens(&p, crate::picsize::SENT) {
+            return None;
+        }
         return Some(gio::FileIcon::new(&gio::File::for_path(p)).upcast());
     }
     // Next time it's there.
