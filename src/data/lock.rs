@@ -432,6 +432,12 @@ pub fn seal_now() -> bool {
     enabled() && !(LEAVING.load(SeqCst) && is_open())
 }
 
+/// The keyring is open, or its question was answered (it stays up for two minutes).
+pub async fn keyring_opens() -> bool {
+    guard::ask_again();
+    guard::keyring(crate::app_id(), keys::LOCK_PEPPER, guard::Secret::Get).await.is_ok()
+}
+
 fn turn_off(still: impl Fn() -> bool) -> bool {
     if !guard::mark_clear(crate::app_id()) {
         return false;
