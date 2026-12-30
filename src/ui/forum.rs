@@ -21,7 +21,7 @@ fn post_card(win: &Window, forum: Option<&Channel>, th: &Channel, first: Option<
     if let Some(f) = forum {
         let tags: Vec<String> = th.applied_tags.iter().filter_map(|t| f.available_tags.iter().find(|x| x.id == *t)).map(|t| format!("{} {}", t.emoji_name.clone().unwrap_or_default(), t.name).trim().to_string()).collect();
         if !tags.is_empty() {
-            let fb = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).max_children_per_line(5).row_spacing(4).column_spacing(4).build();
+            let fb = gtk::FlowBox::builder().halign(gtk::Align::Start).selection_mode(gtk::SelectionMode::None).max_children_per_line(5).row_spacing(4).column_spacing(4).build();
             for tg in tags {
                 fb.insert(&gtk::Label::builder().tooltip_text(&tg).label(tg).max_width_chars(28).ellipsize(gtk::pango::EllipsizeMode::End).css_classes(["chip"]).build(), -1);
             }
@@ -149,6 +149,7 @@ pub fn new_post(win: &Window, forum: Id) {
     body.set_margin_end(16);
     body.set_margin_bottom(18);
     let title = gtk::Entry::builder().placeholder_text(t("Title")).build();
+    crate::ui::hint::fits(&title);
     body.append(&title);
     let text = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).css_classes(["ctrl-text", "post-text"]).height_request(140).top_margin(10).bottom_margin(10).left_margin(12).right_margin(12).build();
     text.update_property(&[gtk::accessible::Property::Label(t("Message"))]);

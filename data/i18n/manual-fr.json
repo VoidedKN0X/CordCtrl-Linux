@@ -416,5 +416,6 @@
 "Discord didn't answer, so it isn't known whether this was sent. Look in the chat first. Long-press to retry or delete.": "Discord n'a pas répondu, on ne sait donc pas si le message est parti. Regardez d'abord dans la discussion. Appuyez longuement pour réessayer ou supprimer.",
 "Not known if it was done: no answer. Check before you repeat it.": "On ignore si c'est fait : pas de réponse. Vérifiez d'abord.",
 "Confirm with your phone's password": "Confirmez avec le mot de passe de votre téléphone",
-"Couldn't confirm it's you. Nothing was deleted.": "Impossible de confirmer que c'est vous. Rien n'a été supprimé."
+"Couldn't confirm it's you. Nothing was deleted.": "Impossible de confirmer que c'est vous. Rien n'a été supprimé.",
+"GOOGLE-FREE · TELEMETRY-FREE · ARM64": "SANS GOOGLE · SANS TÉLÉMÉTRIE · ARM64"
 }

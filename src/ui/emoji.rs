@@ -95,6 +95,7 @@ pub fn pick(win: &Window, channel: Id, on: OnPick) {
     col.set_margin_end(10);
     col.set_margin_bottom(10);
     let search = gtk::SearchEntry::builder().placeholder_text(t("Find an emoji")).build();
+    crate::ui::hint::fits(&search);
     col.append(&search);
     let area = gtk::Stack::builder().vexpand(true).build();
     // Category choices.

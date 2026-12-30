@@ -106,7 +106,7 @@ pub fn open(win: &Window, user: Id, guild: Option<Id>) {
             let roles = c.store().member_roles(g, u.id);
             if !roles.is_empty() {
                 b.append(&widgets::label(t("Roles")));
-                let fb = gtk::FlowBox::builder().selection_mode(gtk::SelectionMode::None).max_children_per_line(6).row_spacing(4).column_spacing(4).build();
+                let fb = gtk::FlowBox::builder().halign(gtk::Align::Start).selection_mode(gtk::SelectionMode::None).max_children_per_line(6).row_spacing(4).column_spacing(4).build();
                 for r in roles.iter().filter(|r| r.id != g) {
                     let chip = gtk::Box::new(gtk::Orientation::Horizontal, 4);
                     chip.add_css_class("role-chip");

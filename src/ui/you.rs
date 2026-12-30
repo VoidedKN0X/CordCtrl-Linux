@@ -64,7 +64,9 @@ fn custom_status(win: &Window) {
     body.set_margin_bottom(18);
     let line = gtk::Box::new(gtk::Orientation::Horizontal, 8);
     let emoji = gtk::Entry::builder().text(&cur.emoji_name).max_width_chars(3).width_chars(3).placeholder_text("🙂").build();
+    crate::ui::hint::fits(&emoji);
     let text = gtk::Entry::builder().text(&cur.text).hexpand(true).placeholder_text(t("What's up?")).max_length(128).build();
+    crate::ui::hint::fits(&text);
     line.append(&emoji);
     line.append(&text);
     body.append(&line);
@@ -157,7 +159,7 @@ fn about(win: &Window, body: &gtk::Box) {
     let w = win.clone();
     b.connect_clicked(move |_| widgets::open_url(&w, SPONSOR_URL));
     foot.append(&b);
-    foot.append(&gtk::Label::builder().label("GOOGLE-FREE · TELEMETRY-FREE · ARM64").justify(gtk::Justification::Center).wrap(true).css_classes(["footer-badges"]).build());
+    foot.append(&gtk::Label::builder().label(t("GOOGLE-FREE · TELEMETRY-FREE · ARM64")).justify(gtk::Justification::Center).wrap(true).css_classes(["footer-badges"]).build());
     foot.append(&gtk::Label::builder().label(crate::i18n::f("CordCtrl {version} · VKNXWorks", &[("version", &env!("CARGO_PKG_VERSION"))])).justify(gtk::Justification::Center).wrap(true).css_classes(["dim-label", "caption"]).build());
     body.append(&foot);
 }

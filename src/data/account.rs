@@ -149,7 +149,7 @@ pub fn signed_in() -> bool {
 
 /// Keeps a new token (after sign-in). False when the keyring can't be used.
 pub fn save(token: &str) -> bool {
-    let text = if lock::enabled() {
+    let text = if lock::seal_now() {
         match lock::with_key(|k| seal(k, token)) {
             Some(t) => t,
             None => return false,
@@ -164,6 +164,21 @@ pub fn save(token: &str) -> bool {
         *TOKEN.lock().unwrap_or_else(|e| e.into_inner()) = Some(Some(token.to_string()));
     }
     ok
+}
+
+/// Test hook: CTRL_TEST_GAP=30 goes on keeping the sign-in for that many seconds from the PIN on that turns the lock off, and
+/// says each time whether it is sealed.
+#[cfg(feature = "testhooks")]
+pub fn test_gap() {
+    let Some(n) = std::env::var("CTRL_TEST_GAP").ok().and_then(|v| v.parse::<u32>().ok()) else { return };
+    let Some(token) = token() else { return };
+    std::thread::spawn(move || {
+        for i in 0..n * 2 {
+            let saved = save(&token);
+            println!("TEST gap {i}: lock on {}, open {}, saved {saved}, sign-in sealed {:?}", lock::enabled(), lock::is_open(), keys::get_text(keys::TOKEN).map(|t| t.map(|t| t.starts_with(SEALED))));
+            std::thread::sleep(Duration::from_millis(500));
+        }
+    });
 }
 
 /// Stores the token for the lock's state now: sealed with the vault key when the lock is on (call

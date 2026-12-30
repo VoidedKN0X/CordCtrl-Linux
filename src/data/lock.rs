@@ -408,6 +408,30 @@ pub fn disable_since(at: u32) -> bool {
     turn_off(|| locks() == at)
 }
 
+/// The app lock is being turned off: nothing may be sealed with it any more, as its key goes in a moment.
+static LEAVING: AtomicBool = AtomicBool::new(false);
+
+/// [LEAVING] for as long as this lives. (Made on the window's thread, where a sign-in is kept as well.)
+pub struct Leaving;
+
+impl Leaving {
+    pub fn new() -> Leaving {
+        LEAVING.store(true, SeqCst);
+        Leaving
+    }
+}
+
+impl Drop for Leaving {
+    fn drop(&mut self) {
+        LEAVING.store(false, SeqCst);
+    }
+}
+
+/// Whether a sign-in kept now is sealed. (The app may have locked while the lock goes off: then the lock stays on.)
+pub fn seal_now() -> bool {
+    enabled() && !(LEAVING.load(SeqCst) && is_open())
+}
+
 fn turn_off(still: impl Fn() -> bool) -> bool {
     if !guard::mark_clear(crate::app_id()) {
         return false;

@@ -432,5 +432,6 @@
 "This sign-in can't be read any more. Sign in again.": "Diese Anmeldung kann nicht mehr gelesen werden. Melde dich neu an.",
 "Maybe sent": "Vielleicht gesendet",
 "Discord didn't answer, so it isn't known whether this was sent. Look in the chat first. Long-press to retry or delete.": "Discord hat nicht geantwortet, daher ist nicht sicher, ob das gesendet wurde. Sieh erst im Chat nach. Lange drücken zum Wiederholen oder Löschen.",
-"Not known if it was done: no answer. Check before you repeat it.": "Unklar, ob es ausgeführt wurde: keine Antwort. Erst nachsehen."
+"Not known if it was done: no answer. Check before you repeat it.": "Unklar, ob es ausgeführt wurde: keine Antwort. Erst nachsehen.",
+"GOOGLE-FREE · TELEMETRY-FREE · ARM64": "GOOGLE-FREI · OHNE TELEMETRIE · ARM64"
 }

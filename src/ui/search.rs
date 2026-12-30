@@ -21,6 +21,7 @@ pub fn open(win: &Window, channel: Id) {
     body.set_margin_end(20);
     body.set_margin_bottom(24);
     let entry = gtk::SearchEntry::builder().placeholder_text(t("Search messages")).css_classes(["search-field"]).build();
+    crate::ui::hint::fits(&entry);
     body.append(&entry);
     let only_here = Rc::new(Cell::new(false));
     if guild.is_some() {

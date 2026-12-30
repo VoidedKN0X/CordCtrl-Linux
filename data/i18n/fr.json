@@ -432,5 +432,6 @@
 "This sign-in can't be read any more. Sign in again.": "Cette connexion ne peut plus être lue. Reconnectez-vous.",
 "Maybe sent": "Peut-être envoyé",
 "Discord didn't answer, so it isn't known whether this was sent. Look in the chat first. Long-press to retry or delete.": "Discord n'a pas répondu, on ne sait donc pas si le message est parti. Regardez d'abord dans la discussion. Appuyez longuement pour réessayer ou supprimer.",
-"Not known if it was done: no answer. Check before you repeat it.": "On ignore si c'est fait : pas de réponse. Vérifiez d'abord."
+"Not known if it was done: no answer. Check before you repeat it.": "On ignore si c'est fait : pas de réponse. Vérifiez d'abord.",
+"GOOGLE-FREE · TELEMETRY-FREE · ARM64": "SANS GOOGLE · SANS TÉLÉMÉTRIE · ARM64"
 }

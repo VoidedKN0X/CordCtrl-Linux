@@ -95,6 +95,7 @@ fn option_field(win: &Window, channel: Id, o: &CommandOption, list: &gtk::ListBo
         }
         _ => {
             let r = adw::EntryRow::builder().title(&title).build();
+            crate::ui::hint::fits(&r);
             if matches!(o.kind, 4 | 10) {
                 r.set_input_purpose(gtk::InputPurpose::Number);
             }

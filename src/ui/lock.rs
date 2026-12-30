@@ -800,9 +800,18 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                         if req == Request::Disable {
                             // The token goes back to plain keyring storage while the key is still there.
                             let _stay = Stay::new(&page);
+                            // (A sign-in that comes in from here on isn't sealed any more: the key goes.)
+                            #[cfg(feature = "testhooks")]
+                            crate::data::account::test_gap();
+                            let leaving = lock::Leaving::new();
                             busy.set(true);
                             let off = rt::run(async move {
                                 tokio::task::spawn_blocking(move || {
+                                    // Test hook: CTRL_TEST_SLOW_OFF=8 waits that many seconds with the key still there.
+                                    #[cfg(feature = "testhooks")]
+                                    if let Some(s) = std::env::var("CTRL_TEST_SLOW_OFF").ok().and_then(|v| v.parse().ok()) {
+                                        std::thread::sleep(std::time::Duration::from_secs(s));
+                                    }
                                     // (Still on: sealed again. When the app locked meanwhile, the unlock does it.)
                                     crate::data::account::rewrap(true) && {
                                         let off = lock::disable_since(at);
@@ -816,6 +825,7 @@ pub fn pin_request(win: &Window, req: Request, done: impl Fn() + 'static) {
                                 .unwrap_or(false)
                             })
                             .await;
+                            drop(leaving);
                             busy.set(false);
                             // The app locked meanwhile: it stays locked (and the unlock seals the token again), or the lock is
                             // gone and so is its page.

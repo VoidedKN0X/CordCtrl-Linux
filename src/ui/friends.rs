@@ -17,6 +17,7 @@ pub fn open(win: &Window, title: &str) {
     body.set_margin_end(20);
     body.set_margin_bottom(24);
     let entry = gtk::SearchEntry::builder().placeholder_text(t("Find a friend")).build();
+    crate::ui::hint::fits(&entry);
     body.append(&entry);
     let list = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     body.append(&list);
