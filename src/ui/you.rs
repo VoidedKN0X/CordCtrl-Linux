@@ -54,6 +54,29 @@ fn refused(win: &Window) -> impl FnOnce(anyhow::Error) + 'static {
     move |e| w.toast(&crate::ui::util::humanize(&e))
 }
 
+/// When an own status goes away by itself.
+#[derive(Clone, Copy, PartialEq)]
+enum Ends {
+    /// As it was set before.
+    Kept,
+    Never,
+    Minutes(i64),
+    Midnight,
+}
+
+/// The end in seconds since 1970, chosen at `now`; `before`: the one it had.
+fn status_end(ends: Ends, now: i64, before: Option<i64>, zone: &gtk::glib::TimeZone) -> Option<i64> {
+    match ends {
+        Ends::Kept => before,
+        Ends::Never => None,
+        Ends::Minutes(m) => Some(now + m * 60),
+        Ends::Midnight => {
+            let d = gtk::glib::DateTime::from_unix_utc(now).and_then(|d| d.to_timezone(zone)?.add_days(1));
+            d.and_then(|d| gtk::glib::DateTime::new(zone, d.year(), d.month(), d.day_of_month(), 0, 0, 0.0)).ok().map(|d| d.to_unix())
+        }
+    }
+}
+
 /// Editing your custom status (text, an emoji, how long).
 fn custom_status(win: &Window) {
     let Some(c) = Client::current() else { return };
@@ -70,18 +93,29 @@ fn custom_status(win: &Window) {
     line.append(&emoji);
     line.append(&text);
     body.append(&line);
-    let lengths: Vec<(i64, String)> = vec![(0, t("Don't clear").into()), (30, t("30 minutes").into()), (60, t("1 hour").into()), (240, t("4 hours").into()), (1440, t("Today").into())];
-    let clear_after = std::rc::Rc::new(std::cell::Cell::new(0i64));
-    let ca = clear_after.clone();
-    body.append(&widgets::chips(lengths, Some(0), move |v| ca.set(v)));
+    // One that ends keeps its end until another one is chosen.
+    let now = || cordcore::discord::snowflake::now_ms();
+    let before = Some(cur.expires_at_ms).filter(|e| *e > now());
+    let mut lengths: Vec<(Ends, String)> = vec![(Ends::Never, t("Don't clear").into()), (Ends::Minutes(30), t("30 minutes").into()), (Ends::Minutes(60), t("1 hour").into()), (Ends::Minutes(240), t("4 hours").into()), (Ends::Midnight, t("Today").into())];
+    if let Some(e) = before {
+        lengths.insert(0, (Ends::Kept, crate::ui::util::message_time(e as i64)));
+    }
+    let chosen = std::rc::Rc::new(std::cell::Cell::new(lengths[0].0));
+    let c2 = chosen.clone();
+    body.append(&widgets::chips(lengths, Some(chosen.get()), move |v| c2.set(v)));
     let d = widgets::sheet(win, t("Custom status"), &body);
     d.set_focus(Some(&text));
     let save = widgets::cta(t("Save"), None, {
         let (d, c, w, emoji, text) = (d.clone(), c.clone(), win.clone(), emoji.clone(), text.clone());
         move |_| {
-            let mins = clear_after.get();
-            let expires = if mins > 0 { cordcore::discord::snowflake::now_ms() + mins as u64 * 60_000 } else { 0 };
-            let cs = CustomStatus { text: text.text().to_string(), emoji_id: 0, emoji_name: emoji.text().to_string(), expires_at_ms: expires };
+            let expires = match chosen.get() {
+                Ends::Kept => before.unwrap_or(0),
+                e => status_end(e, now() as i64 / 1000, None, &gtk::glib::TimeZone::local()).map_or(0, |s| s as u64 * 1000),
+            };
+            let emoji = emoji.text().to_string();
+            // (A server's own emoji, set elsewhere, stays when you leave it.)
+            let id = if emoji == cur.emoji_name { cur.emoji_id } else { 0 };
+            let cs = CustomStatus { text: text.text().to_string(), emoji_id: id, emoji_name: emoji, expires_at_ms: expires };
             let status = c.store().status.clone();
             let keep = if cs.text.is_empty() && cs.emoji_name.is_empty() { None } else { Some(cs) };
             c.set_status(&status, keep, refused(&w));
@@ -190,4 +224,23 @@ pub fn open(win: &Window) {
         });
     }
     win.push(&page);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn when_a_status_goes_away() {
+        let zone = gtk::glib::TimeZone::from_identifier(Some("+01:00")).unwrap();
+        // 28 March 2026, 20:15.
+        let now = 1_774_725_300;
+        assert_eq!(status_end(Ends::Never, now, Some(5), &zone), None);
+        assert_eq!(status_end(Ends::Kept, now, Some(5), &zone), Some(5));
+        assert_eq!(status_end(Ends::Minutes(30), now, Some(5), &zone), Some(now + 1800));
+        assert_eq!(status_end(Ends::Midnight, now, None, &zone), Some(now + 3 * 3600 + 45 * 60));
+        // At midnight itself: the whole day.
+        let night = now + 3 * 3600 + 45 * 60;
+        assert_eq!(status_end(Ends::Midnight, night, None, &zone), Some(night + 86400));
+    }
 }
