@@ -80,7 +80,20 @@ pub fn test_env(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|v| !v.is_empty())
 }
 
+/// Films play in software here. The phone's video chip stands still for good when a film of some sizes jumps, also to
+/// start over, and GTK's player lets nobody choose. (A choice that is there already counts.)
+fn films_in_software() {
+    const NAME: &str = "GST_PLUGIN_FEATURE_RANK";
+    const NONE: &str = "v4l2h264dec:NONE,v4l2h265dec:NONE,v4l2vp9dec:NONE";
+    let there = std::env::var(NAME).unwrap_or_default();
+    if !there.contains("v4l2") {
+        // SAFETY: called first in main, when there is no other thread yet.
+        unsafe { std::env::set_var(NAME, if there.is_empty() { NONE.into() } else { format!("{there},{NONE}") }) };
+    }
+}
+
 fn main() -> gtk::glib::ExitCode {
+    films_in_software();
     // The main thread owns the main context from here on: a thread that is ready before run() starts would take it otherwise, and the app wouldn't open.
     let context = gtk::glib::MainContext::default();
     let _main = context.acquire();

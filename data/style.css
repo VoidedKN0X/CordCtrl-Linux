@@ -188,6 +188,7 @@ textview.md, textview.md > text { background: transparent; color: var(--window-f
 picture.blurred { opacity: 0.08; }
 button.media-cover { background: alpha(black, 0.35); border-radius: 0; }
 image.play-badge { color: white; background: alpha(black, 0.55); border-radius: 999px; padding: 10px; }
+.thumb-badge { color: white; background: alpha(black, 0.55); border-radius: 999px; padding: 2px 8px; margin: 8px; font-size: 8.25pt; font-weight: 700; }
 .file-chip { padding: 10px 12px; border-radius: 14px; background: var(--ctrl-raised); }
 .file-name { font-weight: 600; }
 .embed { border-left: 4px solid var(--ctrl-highest); border-radius: 6px 14px 14px 6px; background: var(--ctrl-surface); padding: 10px 12px; }
