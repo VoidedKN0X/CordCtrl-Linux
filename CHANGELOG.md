@@ -4,6 +4,14 @@ What changed in each release of CordCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CordCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.26 (2026-12-31)
+
+**A custom status keeps its end.** When you opened a custom status that ends by itself and saved it again, for example to correct a word, it stayed for ever: the end was reset to "Don't clear" without a word. Now the time it ends, for example "18:41", is the first choice and stays chosen until you pick another one. If you changed a status in an earlier version and it should have ended, look at it once.
+
+**"Today" ends at midnight.** It meant 24 hours before, so a status set in the evening was still there the next evening.
+
+Seen on a PC with the phone's system and a made-up server: a status with an end changed and saved, then set to "Don't clear" and to "Today", each time with what the server got. Every page in German and French on a screen of 360 points; at rest at most 10 ms of processor time in 30 seconds; 400 starts, half of them on one processor core and half of them with the app lock on. On a Fairphone 6: the update from 1.0.25 with a PIN, a wrong and the right PIN, five starts, and a status with an end changed and opened again. Not tried: a real Discord account with this version.
+
 ## v1.0.25 (2026-12-31)
 
 **Fixed:** **GIFs no longer stop the app.** On the Fairphone 6 a GIF of some sizes, for example 640 x 352, made the whole app stand still as soon as it started over: the phone's video chip gets stuck there. CordCtrl now plays GIFs with the processor. That takes more of the processor than with the chip while one plays. The word "GIF" on a picture was hard to read; it is white on dark now. A page that was open while the phone was on its side fits the screen again afterwards in large text. After a window to save a file, the app could now and then close by itself; that is fixed. Tested on a Fairphone 6 with a made-up server: GIFs of 640 x 352 and 1280 x 720 playing round after round, a jump in one, and the update from 1.0.24 with a PIN. On a PC with the phone's system: 400 starts with and without a PIN, settings saved to a file and restored, the pages at 360 pixels wide in German and French. Not tried: the real Discord.
