@@ -142,7 +142,8 @@ pub fn size(bytes: u64) -> String {
     } else if bytes < 1024 * 1024 {
         format!("{} KB", bytes / 1024)
     } else {
-        format!("{:.1} MB", bytes as f64 / 1_048_576.0)
+        let s = format!("{:.1} MB", bytes as f64 / 1_048_576.0);
+        if crate::i18n::language() == "en" { s } else { s.replace('.', ",") }
     }
 }
 

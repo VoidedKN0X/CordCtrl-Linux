@@ -147,6 +147,13 @@ pub struct Settings {
     pub raw_status: Vec<Field>,
 }
 
+impl Settings {
+    /// Your custom status, unless its end has come: Discord keeps an ended one in the settings until an app takes it out.
+    pub fn custom_now(&self, now_ms: u64) -> Option<&CustomStatus> {
+        self.custom_status.as_ref().filter(|c| c.expires_at_ms == 0 || c.expires_at_ms > now_ms)
+    }
+}
+
 pub fn decode_b64(s: &str) -> Option<Settings> {
     let b = base64::engine::general_purpose::STANDARD.decode(s).ok()?;
     decode(&b)
@@ -279,6 +286,15 @@ mod tests {
         assert_eq!(s2.custom_status.as_ref().map(|c| c.text.as_str()), Some("Out walking"));
         assert!(s2.raw_status.iter().any(|f| f.num == 3));
         assert!(s2.folders.is_empty());
+    }
+
+    #[test]
+    fn an_ended_custom_status_counts_no_longer() {
+        let with = |end| Settings { custom_status: Some(CustomStatus { text: "Out walking".into(), expires_at_ms: end, ..Default::default() }), ..Default::default() };
+        assert!(with(0).custom_now(5_000).is_some());
+        assert!(with(5_001).custom_now(5_000).is_some());
+        assert!(with(5_000).custom_now(5_000).is_none());
+        assert!(Settings::default().custom_now(5_000).is_none());
     }
 
     #[test]

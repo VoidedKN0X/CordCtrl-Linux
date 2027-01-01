@@ -370,8 +370,28 @@ pub fn request_member_ids(guild: super::Id, ids: &[super::Id]) -> Value {
     json!({ "guild_id": [guild.to_string()], "user_ids": ids.iter().map(|i| i.to_string()).collect::<Vec<_>>(), "presences": false })
 }
 
+/// What others see while the app has been out of sight for a while: only "online" turns into "idle"; who is invisible,
+/// busy or idle by choice stays that.
+pub fn shown(own: &str, idle: bool) -> (&str, bool) {
+    if idle && own == "online" { ("idle", true) } else { (own, false) }
+}
+
 /// Op 3: your status.
 pub fn presence(status: &str, afk: bool, since: u64, custom: Option<Value>) -> Value {
     let activities: Vec<Value> = custom.into_iter().collect();
     json!({ "status": status, "since": since, "activities": activities, "afk": afk })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_online_turns_into_idle() {
+        for own in ["invisible", "dnd", "idle"] {
+            assert_eq!((shown(own, true), shown(own, false)), ((own, false), (own, false)));
+        }
+        assert_eq!(shown("online", true), ("idle", true));
+        assert_eq!(shown("online", false), ("online", false));
+    }
 }

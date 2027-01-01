@@ -47,6 +47,8 @@ pub struct Inner {
     typing_sent: RefCell<HashMap<Id, u64>>,
     idle: Cell<bool>,
     hidden_at: Cell<Option<u64>>,
+    /// Waits for the end of your custom status.
+    status_end: RefCell<Option<glib::SourceId>>,
     want_members: RefCell<HashMap<Id, HashSet<Id>>>,
     op8_at: RefCell<HashMap<Id, u64>>,
     window_active: Cell<bool>,
@@ -149,6 +151,7 @@ impl Client {
             typing_sent: RefCell::new(HashMap::new()),
             idle: Cell::new(false),
             hidden_at: Cell::new(None),
+            status_end: RefCell::new(None),
             kept_unread: RefCell::new(HashSet::new()),
             want_members: RefCell::new(HashMap::new()),
             op8_at: RefCell::new(HashMap::new()),
@@ -277,6 +280,9 @@ impl Client {
     }
 
     pub fn emit(&self, up: Up) {
+        if matches!(up, Up::Change(Change::Settings | Change::Everything)) {
+            self.watch_status_end();
+        }
         let list: Vec<Rc<dyn Fn(&Up)>> = {
             let mut l = self.0.listeners.borrow_mut();
             l.retain(|f| f.strong_count() > 0);
@@ -642,10 +648,35 @@ impl Client {
         }
     }
 
+    /// A custom status with an end: goes from the You page and from this session when it ends.
+    fn watch_status_end(&self) {
+        if let Some(s) = self.0.status_end.take() {
+            s.remove();
+        }
+        let now = snowflake::now_ms();
+        let end = self.0.store.borrow().settings.custom_now(now).map(|c| c.expires_at_ms).filter(|e| *e != 0);
+        let Some(end) = end else { return };
+        // (A minute at a time at most: the clock of a phone that sleeps stands still here.)
+        let wait = (end - now + 100).min(60_000);
+        let weak = Rc::downgrade(&self.0);
+        let id = glib::timeout_add_local_once(std::time::Duration::from_millis(wait), move || {
+            let Some(c) = weak.upgrade().map(Client) else { return };
+            c.0.status_end.take();
+            if snowflake::now_ms() < end {
+                return c.watch_status_end();
+            }
+            let own = c.0.store.borrow().settings.status.clone().unwrap_or_else(|| "online".into());
+            let (status, away) = gateway::shown(&own, c.0.idle.get());
+            c.send(3, gateway::presence(status, away, if away { snowflake::now_ms() } else { 0 }, None));
+            c.emit(Up::Change(Change::Settings));
+        });
+        self.0.status_end.replace(Some(id));
+    }
+
     fn presence_now(&self, idle: bool) {
         let (status, custom) = {
             let st = self.0.store.borrow();
-            (st.settings.status.clone().unwrap_or_else(|| "online".into()), st.settings.custom_status.clone())
+            (st.settings.status.clone().unwrap_or_else(|| "online".into()), st.settings.custom_now(snowflake::now_ms()).cloned())
         };
         if status != "online" {
             return;

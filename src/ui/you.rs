@@ -40,7 +40,7 @@ pub fn status(win: &Window) {
         }
         let (d, c, w) = (d.clone(), c.clone(), win.clone());
         row.connect_activated(move |_| {
-            let custom = c.store().settings.custom_status.clone();
+            let custom = c.store().settings.custom_now(cordcore::discord::snowflake::now_ms()).cloned();
             c.set_status(s, custom, refused(&w));
             d.close();
         });
@@ -80,7 +80,7 @@ fn status_end(ends: Ends, now: i64, before: Option<i64>, zone: &gtk::glib::TimeZ
 /// Editing your custom status (text, an emoji, how long).
 fn custom_status(win: &Window) {
     let Some(c) = Client::current() else { return };
-    let cur = c.store().settings.custom_status.clone().unwrap_or_default();
+    let cur = c.store().settings.custom_now(cordcore::discord::snowflake::now_ms()).cloned().unwrap_or_default();
     let body = gtk::Box::new(gtk::Orientation::Vertical, 12);
     body.set_margin_start(16);
     body.set_margin_end(16);
@@ -138,7 +138,7 @@ fn fill(win: &Window, body: &gtk::Box) {
     let Some(c) = Client::current() else { return };
     let (me, status, custom) = {
         let st = c.store();
-        (st.me.clone(), st.status.clone(), st.settings.custom_status.clone())
+        (st.me.clone(), st.status.clone(), st.settings.custom_now(cordcore::discord::snowflake::now_ms()).cloned())
     };
     let head = gtk::Box::new(gtk::Orientation::Vertical, 8);
     head.add_css_class("you-head");
