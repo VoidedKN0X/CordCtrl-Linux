@@ -4,6 +4,16 @@ What changed in each release of CordCtrl for Linux, newest first. Every release 
 
 This file follows the release list in the app's AppStream metadata (`data/com.vknxworks.CordCtrl.metainfo.xml`), which is what GNOME Software shows.
 
+## v1.0.27 (2027-01-01)
+
+**A custom status ends when it should.** With an end time set, CordCtrl kept showing the status after that time and sent it to Discord again. Now it is gone at its end, here and there.
+
+**Numbers as you write them.** In German, French and Dutch the size of a file has a comma: 3,8 MB.
+
+**Settings saved for the first time are always kept.** Rarely, a file that was read at the very moment it was first saved counted as unreadable until the next start. That was found in a test, never seen in the app.
+
+Seen on a PC with the phone's system: a status that ended while Online and while Invisible (you stay invisible), with a made-up server; the sign-in is still there after the update; 18 pages in German and French on a screen of 360 points, also with larger text; starting with the app lock's file cut short, missing and damaged: CordCtrl stayed locked; 400 starts, half of them on one processor core and half of them with the app lock on. On a Fairphone 6: the update from the version before with a PIN, a wrong and the right PIN, and five locked starts. Not seen on the phone itself: a status that ends.
+
 ## v1.0.26 (2026-12-31)
 
 **A custom status keeps its end.** When you opened a custom status that ends by itself and saved it again, for example to correct a word, it stayed for ever: the end was reset to "Don't clear" without a word. Now the time it ends, for example "18:41", is the first choice and stays chosen until you pick another one. If you changed a status in an earlier version and it should have ended, look at it once.
