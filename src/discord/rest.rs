@@ -140,7 +140,7 @@ impl Rest {
     pub fn new(ep: Endpoints, info: Arc<ClientInfo>, token: &str, locale: &str) -> Self {
         let jar = Arc::new(reqwest::cookie::Jar::default());
         let build = |policy| {
-            reqwest::Client::builder()
+            reqwest::Client::builder().referer(false)
                 .cookie_provider(jar.clone())
                 .connect_timeout(std::time::Duration::from_secs(15))
                 .timeout(std::time::Duration::from_secs(60))
